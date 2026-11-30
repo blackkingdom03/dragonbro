@@ -1,0 +1,20 @@
+{
+  "name": "dragonbro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "dragonbro：本机优先的训练记录 App",
+  "scripts": {
+    "android:prepare": "cap add android && capacitor-assets generate --android --assetPath assets --iconBackgroundColor \"#9878fa\" --splashBackgroundColor \"#ffffff\" && cap sync android",
+    "ios:prepare": "cap add ios && capacitor-assets generate --ios --assetPath assets --iconBackgroundColor \"#9878fa\" --splashBackgroundColor \"#ffffff\" && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "8.6.3"
+  }
+}

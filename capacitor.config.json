@@ -1,0 +1,8 @@
+{
+  "appId": "com.dragonbro.app",
+  "appName": "dragonbro",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#f4f4f4"
+  }
+}

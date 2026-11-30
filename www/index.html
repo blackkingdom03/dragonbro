@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="dragonbro">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>dragonbro</title>
+<style>
+/* VOICE: 健身房里单手能点的记录本，硬朗、直接
+   IDEA: 功能照 GRIT/Flex/wger；配色按 Keep 官方截图实测：白底黑字、Keep 绿管动作与完成、薰衣草紫渐变管品牌与数据
+   PICTURE: 首页的人体肌肉图，练过的肌肉变红
+   COLOUR and TYPE: 黑 #0b0b0c + 红 #e8475f + 橙 #f5a524；数字用窄体粗字；正文系统中文字体
+   LAYOUT: 手机单栏，底部四个标签：首页 / 训练 / 分析 / 个人资料 */
+:root{--pink:#e8475f;--org:#f5a524;--bg:#0b0b0c;--card:#141416;--line:#2a2a2e;--ink:#f2f2f2;--mute:#8d8d93}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+.num{font-family:"DIN Alternate","Bahnschrift","Roboto Condensed","Arial Narrow","Noto Sans CJK SC",system-ui,sans-serif;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+input,select,textarea{font:inherit;font-size:16px;color:inherit}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.pad{padding:0 16px}
+.top{padding:calc(14px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
+.top h1{margin:0;font-size:22px;font-weight:800;flex:1;letter-spacing:.02em}
+.back{width:40px;height:40px;display:grid;place-items:center;font-size:22px;margin-left:-8px}
+.cap{font-size:12px;letter-spacing:.18em;color:var(--mute);font-weight:700}
+.sec{font-size:13px;letter-spacing:.16em;font-weight:800;margin:22px 16px 10px;color:#d8d8dc}
+.demo{background:var(--pink);color:#fff;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.demo button{background:#fff;color:var(--pink);border-radius:6px;padding:4px 10px;font-weight:700}
+/* ---------- 首页 ---------- */
+.hero{padding:calc(16px + env(safe-area-inset-top)) 16px 6px}
+.hero .d{font-size:13px;font-weight:700;letter-spacing:.12em}
+.hero h2{margin:4px 0 0;font-size:48px;line-height:1.08;font-weight:900;letter-spacing:.02em}
+.hero h2 em{font-style:normal;color:var(--pink);display:block}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;padding:0 16px;text-align:center}
+.wk span{font-size:12px;color:#cfcfd3;font-weight:700}
+.wk i{display:block;aspect-ratio:1;border:1.5px solid #4a4a50;margin-top:6px}
+.wk i.on{background:var(--pink);border-color:var(--pink)}
+.wk i.td{border-color:#fff}
+.map{padding:6px 10px 0}
+.map svg{width:100%;height:auto;display:block}
+.m{fill:transparent;stroke:#e6e6e6;stroke-width:1.5;stroke-linejoin:round}
+.m.on{fill:var(--pink);fill-opacity:.88}
+.o{fill:none;stroke:#e6e6e6;stroke-width:1.5}
+.box{border:1px solid var(--line);margin:12px 16px;background:#0f0f11}
+.box .r{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.box .r:last-child{border-bottom:0}
+.split{display:grid;grid-template-columns:1fr 1fr}
+.split>div{padding:14px 16px}
+.split>div+div{border-left:1px solid var(--line)}
+.big{font-size:26px;font-weight:900}
+.pinkt{color:var(--pink)}.orgt{color:var(--org)}
+.bars .row{display:grid;grid-template-columns:5em 1fr 3em;gap:10px;align-items:center;padding:6px 16px;font-size:14px}
+.bars .bar{height:8px;background:#222226}
+.bars .bar b{display:block;height:100%;background:var(--pink)}
+.cta{display:block;margin:16px;background:var(--pink);color:#fff;text-align:center;font-weight:800;letter-spacing:.3em;padding:16px;font-size:16px;width:calc(100% - 32px)}
+.cta.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);letter-spacing:.1em;font-weight:700}
+.empty{color:var(--mute);padding:10px 16px 4px;font-size:14px}
+/* ---------- 训练（GRIT） ---------- */
+.wtop{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
+.wtop .t{flex:1;font-size:22px;font-weight:900;letter-spacing:.04em;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wtop .clk{color:var(--pink);font-size:26px}
+.wbar{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;padding:10px 16px;background:#141416;border-bottom:1px solid var(--line)}
+.wbar .cap{letter-spacing:.12em;font-size:11px}
+.wbar .v{font-size:28px;line-height:1.1}
+.wbar .v small{font-size:13px;margin-left:3px}
+.wbar .rest{color:var(--pink)}
+.wbar .btns{display:flex;gap:8px}
+.sq{border:1px solid #3a3a40;padding:8px 10px;font-weight:800;font-size:14px;min-height:40px;min-width:48px}
+.sq.p{border-color:var(--pink);color:var(--pink)}
+.ex{border:1px solid var(--line);margin:14px 16px;background:#101012}
+.ex .h{display:flex;align-items:flex-start;gap:10px;padding:14px 14px 8px}
+.ex .h .n{flex:1;font-size:20px;font-weight:900;line-height:1.2}
+.tag{border:1px solid #6a6a70;font-size:11px;padding:2px 8px;letter-spacing:.08em;white-space:nowrap}
+.ex .last{padding:0 14px 8px;color:var(--mute);font-size:13px}
+.st{display:grid;grid-template-columns:2.2em minmax(0,1fr) minmax(0,1fr) 2.8em 2.8em;gap:8px;align-items:center;padding:6px 10px}
+.st.hd{border-top:1px solid var(--line);font-size:11px;color:var(--mute);letter-spacing:.12em;text-align:center;padding:8px 10px}
+.st.rw{border:1.5px solid transparent;margin:4px 6px;padding:6px 4px}
+.st.rw.dn{border-color:var(--pink);background:rgba(232,71,95,.08)}
+.st .i{text-align:center;color:#cfcfd3;font-weight:700}
+.st input{width:100%;background:#1b1b1e;border:1px solid #2c2c31;text-align:center;padding:8px 4px;min-height:42px;font-weight:700;font-family:"DIN Alternate","Bahnschrift","Roboto Condensed",system-ui,sans-serif;font-size:18px}
+.pr{font-size:10px;font-weight:800;border:1px solid #5a2a33;color:#7a3a45;text-align:center;padding:2px 0;letter-spacing:.06em}
+.pr.on{border-color:var(--pink);color:#fff;background:var(--pink)}
+.ck{width:40px;height:40px;border:1.5px solid #4a4a50;display:grid;place-items:center;justify-self:center}
+.ck.on{background:var(--pink);border-color:var(--pink)}
+.ck svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.5;opacity:0}
+.ck.on svg{opacity:1}
+.addset{display:block;width:100%;padding:12px;border-top:1px solid var(--line);font-weight:700;letter-spacing:.12em;color:#d8d8dc}
+.cardio{display:grid;grid-template-columns:1fr 1fr 2.8em;gap:10px;padding:8px 14px 14px;align-items:end}
+.cardio label{font-size:11px;color:var(--mute);letter-spacing:.1em;display:block}
+.cardio input{width:100%;background:#1b1b1e;border:1px solid #2c2c31;padding:8px;min-height:42px;font-weight:700;font-size:18px}
+.addex{display:block;margin:16px;border:1px dashed #4a4a50;padding:16px;width:calc(100% - 32px);font-weight:800;letter-spacing:.2em}
+.wfoot{display:flex;gap:10px;margin:0 16px 20px}
+.wfoot .cta{margin:0;flex:1;width:auto}
+.trash{width:58px;background:var(--pink);display:grid;place-items:center}
+.trash svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2}
+.list .li{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.list .li .n{flex:1}
+.list .li b{display:block;font-size:16px}
+.list .li span{color:var(--mute);font-size:13px}
+.chev{color:var(--mute);font-size:20px}
+/* ---------- 底部标签 ---------- */
+nav#tabs{position:fixed;left:0;right:0;bottom:0;background:#0d0d0f;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav#tabs button{flex:1;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0 9px;font-size:11px;letter-spacing:.08em;color:#6e6e74;font-weight:700;border-top:3px solid transparent;margin-top:-1px}
+nav#tabs button.on{color:var(--pink);border-top-color:var(--pink)}
+nav#tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--pink);display:inline-block;margin-left:4px;vertical-align:middle}
+/* ---------- 分析（Flex 风格） ---------- */
+body.fx{--bg:#141218;--card:#211f26;--line:#2f2c35;--ink:#e6e0e9;--mute:#9a95a3;--acc:#d0bcff}
+.search{display:flex;align-items:center;gap:10px;background:#2b2930;border-radius:28px;margin:calc(12px + env(safe-area-inset-top)) 14px 10px;padding:0 16px;min-height:52px}
+.search input{flex:1;background:none;border:0;outline:0;min-height:48px}
+.fxl .li{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;width:100%;text-align:left;gap:10px}
+.fxl .li b{display:block;font-size:17px;font-weight:500}
+.fxl .li span{color:var(--mute);font-size:13px}
+.fxl .li .num{font-size:17px;white-space:nowrap}
+.seg{display:flex;border:1px solid #938f99;border-radius:24px;overflow:hidden;margin:6px 14px}
+.seg button{flex:1;padding:10px 0;font-size:15px;border-left:1px solid #938f99}
+.seg button:first-child{border-left:0}
+.seg button.on{background:#4a4458;color:#e8def8}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 14px}
+.chip{border:1px solid #49454f;border-radius:8px;padding:6px 12px;font-size:14px;display:flex;align-items:center;gap:6px}
+.chip i{width:8px;height:8px;border-radius:50%}
+.chip.on{background:#4a4458;border-color:#4a4458;color:#e8def8;font-weight:700}
+.chart{position:relative;height:300px;margin:4px 6px 0}
+.chart>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:pan-y}
+.chart.sm{height:64px;margin:6px 0 0}
+.chart.md{height:220px}
+.tip{position:absolute;top:0;transform:translateX(-50%);background:#e6e0e9;color:#1d1b20;font-size:12px;padding:3px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}
+.fxrow{display:flex;justify-content:center;gap:40px;padding:6px 0 4px;color:var(--ink)}
+.fxrow button{display:flex;align-items:center;gap:6px;font-size:14px;min-height:40px}
+.snap{display:grid;grid-template-columns:repeat(3,1fr);margin:10px 14px;border:1px solid var(--line);background:var(--card)}
+.snap>div{padding:12px}
+.snap>div+div{border-left:1px solid var(--line)}
+.snap .v{font-size:26px}
+.snap small{font-size:12px;color:var(--mute)}
+.up{color:#5fd68a;font-size:12px}
+.hist .hd{display:flex;justify-content:space-between;padding:12px 16px 4px;font-weight:700;border-top:1px solid var(--line)}
+.hist .ln{display:flex;gap:14px;padding:3px 16px;font-size:14px;color:#cfc9d6;align-items:center}
+.nm{font-size:10px;border:1px solid var(--pink);color:var(--pink);padding:0 6px;font-weight:800}
+/* ---------- 身体（wger 风格） ---------- */
+body.wg{--bg:#f6f7fb;--card:#fff;--line:#e3e5ec;--ink:#1f2430;--mute:#6b7180;background:var(--bg);color:var(--ink)}
+.wgtop{background:#2a4a7f;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 12px 12px;display:flex;align-items:center;gap:8px}
+.wgtop h1{margin:0;font-size:21px;font-weight:600;flex:1}
+.wgtop button{width:40px;height:40px;font-size:22px}
+.rng{display:flex;margin:12px;border:1px solid #8a8fa0;border-radius:22px;overflow:hidden;background:#fff}
+.rng button{flex:1;padding:8px 0;font-size:14px;border-left:1px solid #c9ccd6;color:#1f2430}
+.rng button:first-child{border-left:0}
+.rng button.on{background:#fde3e3;color:#c0392b}
+.wc{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(20,30,60,.12);margin:12px}
+.wc h3{margin:0;padding:12px 14px 0;font-size:18px;text-align:center;font-weight:600}
+.wc .ft{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:6px 14px;margin-top:6px}
+.wc .ft a,.wc .ft button.lk{color:#2a5db0;font-size:14px;min-height:36px;display:flex;align-items:center}
+.plus{width:36px;height:36px;font-size:22px;color:#444}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 12px}
+.vc{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(20,30,60,.12);padding:10px 12px 6px;text-align:left;width:100%;display:block}
+.vc .t{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.vc .t span{font-weight:400;color:var(--mute);font-size:12px}
+.vc .val{font-size:22px;font-weight:700;margin-top:2px}
+.vc .val small{font-size:12px;font-weight:600;margin-left:3px}
+.vc .bt{display:flex;justify-content:space-between;align-items:center;margin-top:2px;min-height:34px}
+.pill{background:#e9ecf3;border-radius:10px;padding:1px 8px;font-size:12px;color:#3a4152}
+.wsec{margin:18px 14px 8px;font-weight:700;color:#3a4152}
+.fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:calc(90px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:16px;background:#e53935;color:#fff;font-size:30px;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:6}
+.wl{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:#fff}
+.wl button{color:#8a8f9c;font-size:20px;width:40px;height:40px}
+/* ---------- 个人资料（GRIT） ---------- */
+.pf{display:flex;align-items:center;gap:16px;padding:18px 16px 22px;border-bottom:1px solid var(--line)}
+.av{width:96px;height:96px;border:2px solid var(--pink);display:grid;place-items:center;font-size:40px;font-weight:900;color:var(--pink);flex:none;position:relative}
+.av i{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;background:var(--pink);color:#fff;font-style:normal;font-size:14px;display:grid;place-items:center}
+.pf .nm2{font-size:28px;font-weight:900;text-align:left}
+.pf .yr{border:1px solid var(--pink);color:var(--pink);font-size:11px;letter-spacing:.12em;padding:1px 8px;display:inline-block;margin-top:4px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.tiles button{padding:22px 10px;text-align:center;border-top:1px solid var(--line)}
+.tiles button:nth-child(odd){border-right:1px solid var(--line)}
+.tiles .cap{display:block}
+.tiles .v{font-size:44px;line-height:1.1;display:block}
+.tiles .u{font-size:12px;letter-spacing:.14em;color:#cfcfd3;font-weight:700}
+.hs{border:1px solid var(--pink);color:var(--pink);font-size:9px;padding:0 5px;margin-left:6px;letter-spacing:.1em;vertical-align:middle}
+.pr2{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left;font-weight:800;letter-spacing:.06em;min-height:56px}
+.tg{display:flex;border:1px solid #3a3a40}
+.tg button{min-width:70px;padding:9px 10px;font-weight:800;font-size:13px;letter-spacing:.12em;color:#cfcfd3}
+.tg button.on{background:var(--pink);color:#fff}
+.muted{color:var(--mute);font-weight:400;font-size:13px;letter-spacing:0}
+/* ---------- 弹出面板 ---------- */
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet-box{position:relative;width:100%;max-width:560px;max-height:88vh;overflow:auto;background:#151517;color:#f2f2f2;border-top:2px solid var(--pink);padding:16px 16px calc(18px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.5}}
+@media (prefers-reduced-motion:reduce){.sheet-box{animation:none}}
+.sheet-box h3{margin:0 0 12px;font-size:18px}
+.fld{display:block;margin:10px 0}
+.fld span{display:block;font-size:12px;color:#9a9aa0;letter-spacing:.1em;margin-bottom:4px}
+.fld input,.fld select,.fld textarea{width:100%;background:#1e1e22;border:1px solid #33333a;padding:10px;min-height:46px}
+.row2{display:flex;gap:10px}
+.row2>*{flex:1}
+.btn{background:var(--pink);color:#fff;font-weight:800;padding:12px 18px;min-height:48px;letter-spacing:.1em}
+.btn.g{background:transparent;border:1px solid #3a3a40;color:#f2f2f2}
+.acts{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.err{color:var(--pink);font-size:14px;min-height:1.3em}
+.pk{max-height:46vh;overflow:auto;border-top:1px solid #2a2a2e;margin-top:8px}
+.pk button{display:flex;justify-content:space-between;width:100%;padding:12px 4px;border-bottom:1px solid #222226;text-align:left}
+.pk span{color:#8d8d93;font-size:13px}
+.mchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.mchips button{border:1px solid #3a3a40;padding:6px 10px;font-size:13px}
+.mchips button.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;padding:0 16px}
+.cal .w{font-size:12px;color:var(--mute)}
+.cal button{min-height:40px;font-size:16px}
+.cal button.on{background:var(--pink);color:#fff;font-weight:800}
+.cal button.td{outline:1.5px solid #fff;outline-offset:-2px}
+.cal button.sel{outline:2px solid var(--org);outline-offset:-2px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f2f2f2;color:#111;padding:10px 14px;display:flex;gap:14px;align-items:center;z-index:30;font-size:14px;max-width:92vw;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.toast[hidden]{display:none}
+.toast button{font-weight:800;color:var(--pink)}
+.note{color:var(--mute);font-size:13px;padding:6px 16px}
+textarea.io{width:calc(100% - 32px);margin:8px 16px;min-height:90px;background:#1b1b1e;border:1px solid #2c2c31;padding:10px}
+.viewer .edit-only{display:none!important}
+[hidden]{display:none!important}
+
+/* ===== Keep 风格：白底 + 深紫黑主色 + 浅绿点缀，圆角卡片 ===== */
+:root{--brand:#584f60;--green:#24c789;--pink:#584f60;--org:#ff8a3d;--bg:#f5f5f7;--card:#fff;--line:#ececf0;--ink:#333338;--mute:#85858e;--acc:#584f60}
+body,body.fx,body.wg{background:var(--bg);color:var(--ink)}
+.num{letter-spacing:0}
+.top h1{font-weight:700;letter-spacing:0}
+.cap{letter-spacing:.02em;font-weight:600}
+.sec{color:var(--ink);letter-spacing:0;font-size:16px;font-weight:700}
+.demo{background:var(--brand)}.demo button{color:var(--brand);border-radius:14px}
+.hero .d{color:var(--mute);letter-spacing:.02em}
+.hero h2{font-weight:800;letter-spacing:0}.hero h2 em{color:var(--green)}
+.wk span{color:var(--mute);font-weight:600}
+.wk i{border:0;background:#ebebef;border-radius:10px}
+.wk i.on{background:var(--green)}.wk i.td{box-shadow:inset 0 0 0 2px var(--brand)}
+.map{background:var(--card);margin:0 16px;border-radius:18px;padding:14px 8px}
+.m,.o{stroke:#a3a3ab}.m.on{fill:var(--green);fill-opacity:.92;stroke:#1aa874}
+.box{background:var(--card);border:0;border-radius:18px;box-shadow:0 1px 3px rgba(30,20,40,.05);overflow:hidden}
+.box .r,.split>div+div{border-color:var(--line)}
+.pinkt{color:var(--green)}.orgt{color:var(--org)}
+.bars .bar{background:#ebebef;border-radius:4px;overflow:hidden}.bars .bar b{background:var(--green);border-radius:4px}
+.cta{background:var(--brand);color:#fff;border-radius:28px;letter-spacing:.12em;font-weight:700;box-shadow:0 4px 12px rgba(88,79,96,.25)}
+.cta.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink);box-shadow:none}
+.empty,.note,.muted{color:var(--mute)}
+/* 训练 */
+.wtop{background:var(--card);border-color:var(--line)}.wtop .t{letter-spacing:0;font-weight:800}.wtop .clk{color:var(--brand)}
+.wbar{background:var(--card);border-color:var(--line)}.wbar .rest{color:var(--green)}
+.sq{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}.sq.p{border-color:var(--brand);color:var(--brand)}
+.ex{background:var(--card);border:0;border-radius:18px;box-shadow:0 1px 3px rgba(30,20,40,.05);overflow:hidden}
+.ex .h .n{font-weight:800}
+.tag{border:0;background:#f0edf3;color:var(--brand);border-radius:8px;letter-spacing:0}
+.st.hd{border-color:var(--line);letter-spacing:.02em}.st .i{color:var(--mute)}
+.st input{background:#f4f4f7;border:0;border-radius:12px;color:var(--ink)}
+.st.rw{border:0;border-radius:14px}.st.rw.dn{background:#e8f8f1}
+.pr{border:1px solid #e3e3e8;color:#c4c4ca;border-radius:6px}.pr.on{background:var(--org);border-color:var(--org);color:#fff}
+.ck{border:1.5px solid #d3d3da;border-radius:50%}.ck.on{background:var(--green);border-color:var(--green)}
+.addset{border-color:var(--line);color:var(--brand);letter-spacing:.02em}
+.cardio input{background:#f4f4f7;border:0;border-radius:12px;color:var(--ink)}
+.addex{border:1.5px dashed #cdcad3;border-radius:18px;color:var(--brand);letter-spacing:.08em}
+.trash{background:#fff;border:1px solid var(--line);border-radius:28px}.trash svg{stroke:#e5484d}
+.list{background:var(--card);margin:0 16px;border-radius:18px;overflow:hidden}.list .li{border-color:var(--line)}
+/* 底部标签 */
+nav#tabs{background:#fff;border-color:var(--line)}
+nav#tabs button{color:#a3a3ab;border-top:0;letter-spacing:0;font-weight:600}nav#tabs button.on{color:var(--brand)}
+.dot{background:var(--green)}
+/* 分析 */
+.search{background:var(--card);box-shadow:0 1px 3px rgba(30,20,40,.06)}.search input{color:var(--ink)}
+.fxl{background:var(--card);margin:0 14px;border-radius:18px;overflow:hidden}.fxl .li{border-bottom:1px solid var(--line)}.fxl .li b{font-weight:600}
+.seg{border:1px solid var(--line);background:#fff}.seg button{border-color:var(--line);color:var(--ink)}.seg button.on{background:var(--brand);color:#fff}
+.chip{border-color:var(--line);background:#fff;border-radius:16px;color:var(--ink)}.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.tip{background:var(--brand);color:#fff}
+.fxrow,.fxrow a{color:var(--ink)}
+.snap{background:var(--card);border:0;border-radius:18px;box-shadow:0 1px 3px rgba(30,20,40,.05)}.snap>div+div{border-color:var(--line)}.snap small{color:var(--mute)}
+.up{color:var(--green)}
+.hist{background:var(--card);margin:0 14px}.hist .hd{border-color:var(--line)}.hist .ln{color:#55555c}
+.nm{border-color:var(--org);color:var(--org);border-radius:4px}
+.cal button{border-radius:50%}.cal button.on{background:var(--green);color:#fff}.cal button.td{outline-color:var(--brand)}.cal button.sel{outline-color:var(--org)}
+/* 身体 */
+.wgtop{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}.wgtop h1{font-weight:700}
+.rng{border-color:var(--line)}.rng button{border-color:var(--line)}.rng button.on{background:var(--brand);color:#fff}
+.wc,.vc{border-radius:18px;box-shadow:0 1px 3px rgba(30,20,40,.06)}
+.wc .ft a,.wc .ft button.lk{color:var(--brand)}
+.pill{background:#e8f8f1;color:#12875a}
+.fab{background:var(--brand);border-radius:50%;box-shadow:0 6px 16px rgba(88,79,96,.35)}
+.wsec{color:var(--ink)}
+.wl{background:#fff;border-color:var(--line)}
+/* 我的（Keep） */
+.kme{background:var(--card);margin:12px 16px;border-radius:20px;padding:18px;box-shadow:0 1px 3px rgba(30,20,40,.05)}
+.pf{border:0;padding:0}
+.av{border:0;border-radius:50%;background:var(--brand);color:#fff;width:72px;height:72px;font-size:30px}
+.av i{background:var(--green);border-radius:50%;width:22px;height:22px;font-size:12px}
+.pf .nm2{font-size:24px;font-weight:800}
+.pf .yr{border:0;background:#e8f8f1;color:#12875a;border-radius:10px;letter-spacing:0}
+.kst{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.kst b{display:block;font-size:24px}.kst span{font-size:12px;color:var(--mute)}
+.tiles{background:var(--card);margin:0 16px;border-radius:20px;overflow:hidden;border:0;box-shadow:0 1px 3px rgba(30,20,40,.05)}
+.tiles button{border-color:var(--line)}.tiles button:nth-child(-n+2){border-top:0}.tiles .v{font-size:36px}.tiles .u{color:var(--mute);letter-spacing:.02em}
+.hs{border-color:var(--green);color:#12875a;border-radius:4px;letter-spacing:0}
+.grp{background:var(--card);margin:14px 16px;border-radius:20px;overflow:hidden;box-shadow:0 1px 3px rgba(30,20,40,.05)}
+.gt{font-size:13px;color:var(--mute);padding:14px 16px 2px;font-weight:600}
+.pr2{border-color:var(--line);font-weight:600;letter-spacing:0;min-height:54px}
+.grp .pr2:last-child{border-bottom:0}
+.tg{border:1px solid var(--line);border-radius:10px;overflow:hidden}.tg button{color:var(--ink);letter-spacing:0;font-weight:600;min-width:58px}.tg button.on{background:var(--brand);color:#fff}
+/* 面板与提示 */
+.sheet-box{background:#fff;color:var(--ink);border-top:0;border-radius:22px 22px 0 0}
+.fld span{color:var(--mute);letter-spacing:0}
+.fld input,.fld select,.fld textarea,#pkQ{background:#f4f4f7!important;border:0!important;border-radius:12px;color:var(--ink)}
+.btn{background:var(--brand);border-radius:24px;letter-spacing:.04em}.btn.g{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.err{color:#e5484d}
+.pk{border-color:var(--line)}.pk button{border-color:var(--line)}.pk span{color:var(--mute)}
+.mchips button{border-color:var(--line);border-radius:16px}.mchips button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.toast{background:#333338;color:#fff;border-radius:14px}.toast button{color:var(--green)}
+textarea.io{background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:12px}
+input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(--brand)}
+
+@media(max-width:370px){.hero h2{font-size:40px}.tiles .v{font-size:36px}.st{gap:5px}.st input{font-size:16px}}
+/* ===== 按 Keep 官方截图实测：白底黑字 + Keep 绿 #25c68a（动作/完成）+ 薰衣草紫渐变 #9878fa→#b897f9（品牌/数据） ===== */
+:root{--green:#25c68a;--brand:#25c68a;--pink:#25c68a;--violet:#9878fa;--violet2:#b897f9;--vdeep:#7d5cf0;--org:#f6535b;--bg:#f4f4f4;--card:#fff;--line:#ededed;--ink:#111;--mute:#8a8a8f}
+body,body.fx,body.wg{background:var(--bg);color:var(--ink)}
+.demo{background:linear-gradient(90deg,var(--violet),var(--violet2))}.demo button{color:var(--vdeep)}
+.hero{background:radial-gradient(110% 95% at 95% 0%,#e6dcff 0%,rgba(230,220,255,0) 62%),radial-gradient(80% 70% at 0% 0%,#f1ebff 0%,rgba(241,235,255,0) 60%)}
+.hero h2{font-weight:900}.hero h2 em{color:var(--green)}
+.top{background:transparent}
+.m.on{fill:var(--violet);stroke:var(--vdeep)}
+.bars .bar b{background:linear-gradient(90deg,var(--violet),var(--violet2))}
+.pinkt{color:var(--vdeep)}.orgt{color:var(--org)}
+.box,.ex,.list,.fxl,.snap,.tiles,.grp,.kme,.map{border-radius:22px}
+.cta{background:var(--green);color:#fff;box-shadow:0 6px 18px rgba(37,198,138,.32);letter-spacing:.06em}
+.cta.ghost{background:#fff;color:var(--ink);box-shadow:none}
+/* 选中态：灰底黑字胶囊（Keep 的分段和标签都这样） */
+.seg,.rng,.tg{border:0;background:#fff;border-radius:22px;padding:3px;gap:3px;display:flex}
+.seg button,.rng button,.tg button{border:0!important;border-radius:20px;color:var(--mute);font-weight:600;background:transparent}
+.seg button.on,.rng button.on,.tg button.on{background:#ececef;color:var(--ink);font-weight:800}
+.chip{border:0;background:#fff;color:var(--mute)}.chip.on{background:#ececef;color:var(--ink);border:0;font-weight:800}
+.mchips button{border:0;background:#f2f2f4;color:var(--mute)}.mchips button.on{background:var(--ink);color:#fff}
+nav#tabs button{color:#9b9ba0}nav#tabs button.on{color:var(--ink);font-weight:800}
+.dot{background:var(--green)}
+/* 训练 */
+.wtop .clk{color:var(--ink)}.wbar .rest{color:var(--green)}
+.sq{border:0;background:#f2f2f4}.sq.p{background:#e6f8f0;color:#129a68}
+.tag{background:#f1ecff;color:var(--vdeep)}
+.st.rw.dn{background:#e6f8f0}
+.pr.on{background:var(--org);border-color:var(--org)}
+.addset,.addex{color:#129a68}.addex{border-color:#bde9d6;background:#fff}
+/* 分析与数据 */
+.tip{background:var(--ink);color:#fff}
+.up{color:#129a68}.nm{color:var(--org);border-color:var(--org)}
+.cal button.on{background:var(--green)}
+.wc .ft button.lk,.wc .ft a{color:var(--vdeep)}
+.fab{background:var(--green);box-shadow:0 8px 18px rgba(37,198,138,.4)}
+.pill{background:#e6f8f0;color:#129a68}
+/* 我的 */
+.kme{background:linear-gradient(160deg,#efe8ff 0%,#fff 58%)}
+.av{background:linear-gradient(135deg,var(--violet),var(--violet2))}
+.av i{background:var(--green)}
+.btn{background:var(--green)}.btn.g{background:#fff}
+.toast{background:var(--ink)}
+input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(--violet)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="tabs">
+  <button data-act="tab" data-v="home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>首页</button>
+  <button data-act="tab" data-v="train" class="edit-only"><svg viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg>训练<span id="liveDot"></span></button>
+  <button data-act="tab" data-v="ana"><svg viewBox="0 0 24 24"><path d="M3 20h18M4 16l5-6 4 4 7-8"/></svg>分析</button>
+  <button data-act="tab" data-v="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>我的</button>
+</nav>
+<div class="sheet" id="sheet" hidden><div class="sheet-bg" data-act="closeSheet"></div><div class="sheet-box" id="sheetBox" role="dialog"></div></div>
+<div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastAct" hidden>撤销</button></div>
+<script>
+{
+/* ================= 工具 ================= */
+const $=s=>document.querySelector(s);
+const KEY='fitlog.v1',SKEY='fitlog.session';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const WD='日一二三四五六';
+const nice=s=>{const d=parse(s);return (d.getMonth()+1)+'月'+d.getDate()+'日 周'+WD[d.getDay()]};
+const md=s=>{const d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()};
+const fmt=(n,dp=1)=>{n=+n;return isFinite(n)?String(+n.toFixed(dp)):'—'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const dayDiff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const ago=s=>{const n=dayDiff(s,today());return n<=0?'今天':n===1?'昨天':n<30?n+' 天前':n<365?Math.floor(n/30)+' 个月前':Math.floor(n/365)+' 年前'};
+const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const clock=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?pad(h)+':':'')+pad(m)+':'+pad(x)};
+
+/* ================= 动作库与肌群 ================= */
+const MG={chest:'胸',shoulders:'肩',biceps:'肱二头',triceps:'肱三头',forearms:'前臂',abs:'腹部',traps:'斜方肌',lats:'背阔肌',lowerback:'下背',glutes:'臀部',quads:'股四头',hamstrings:'腘绳肌',calves:'小腿'};
+const LIB=[['卧推','s','chest triceps shoulders'],['上斜卧推','s','chest shoulders triceps'],['哑铃卧推','s','chest triceps'],['哑铃飞鸟','s','chest'],['俯卧撑','s','chest triceps'],['双杠臂屈伸','s','triceps chest'],
+['引体向上','s','lats biceps'],['高位下拉','s','lats biceps'],['杠铃划船','s','lats traps biceps'],['坐姿划船','s','lats traps'],['硬拉','s','hamstrings glutes lowerback'],['山羊挺身','s','lowerback glutes'],
+['肩推','s','shoulders triceps'],['侧平举','s','shoulders'],['面拉','s','shoulders traps'],['耸肩','s','traps'],
+['杠铃弯举','s','biceps forearms'],['哑铃弯举','s','biceps'],['锤式弯举','s','biceps forearms'],['绳索下压','s','triceps'],['窄距卧推','s','triceps chest'],
+['深蹲','s','quads glutes'],['腰带深蹲','s','quads glutes'],['腿举','s','quads glutes'],['箭步蹲','s','quads glutes'],['腿屈伸','s','quads'],['腿弯举','s','hamstrings'],['罗马尼亚硬拉','s','hamstrings glutes'],['臀推','s','glutes hamstrings'],['髋外展','s','glutes'],['提踵','s','calves'],
+['卷腹','s','abs'],['悬垂举腿','s','abs'],['平板支撑','c','abs'],['跑步','c',''],['骑行','c',''],['跳绳','c','calves'],['游泳','c','']];
+const LM={};LIB.forEach(([n,k,m])=>LM[n]={kind:k,m:m?m.split(' '):[]});
+const kindOf=n=>(S.custom[n]&&S.custom[n].kind)||(LM[n]&&LM[n].kind)||'s';
+const musclesOf=n=>(S.custom[n]&&S.custom[n].m)||(LM[n]&&LM[n].m)||[];
+
+/* ================= 数据 ================= */
+const defProfile=()=>({name:'',birth:null,since:null,height:null,unit:'kg',hunit:'cm',rest:90});
+const defCfg=()=>({on:false,mode:'write',url:'',key:'',readKey:'',pushed:{},since:0});
+function fixS(o){o=o||{};return {workouts:o.workouts||{},weights:o.weights||{},metrics:o.metrics||{},
+  profile:Object.assign(defProfile(),o.profile||{},o.height&&!(o.profile&&o.profile.height)?{height:+o.height}:{}),
+  routines:o.routines||[],custom:o.custom||{},recs:o.recs||{},cfg:Object.assign(defCfg(),o.cfg||{})}}
+let S=fixS(null),real=null,demo=false;
+function loadLocal(){try{S=fixS(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){S=fixS(null)}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(demo?real:S))}catch(e){}}
+const CFG=()=>(demo?real:S).cfg;
+
+/* 单位 */
+const isLb=()=>S.profile.unit==='lb';
+const UN=()=>isLb()?'lb':'kg';
+const kgTo=v=>isLb()?v*2.20462:v;
+const toKg=v=>isLb()?v/2.20462:v;
+const W1=kg=>fmt(kgTo(kg),1);
+const hText=cm=>{if(!cm)return '—';if(S.profile.hunit==='ft'){const t=cm/2.54,f=Math.floor(t/12),i=Math.round(t-f*12);return f+"' "+i+'"'}return fmt(cm,0)};
+
+/* 记录改动：先存本机，开了同步才上传 */
+function touch(k,del){if(demo)return;S.recs[k]={ts:Date.now(),del:!!del};saveLocal();schedule()}
+function putDay(d){const w=S.workouts[d];if(w&&!w.items.length&&!w.note){delete S.workouts[d]}touch('d:'+d,!S.workouts[d])}
+const putWeight=d=>touch('b:'+d,S.weights[d]==null);
+const putMetric=(k,d)=>touch('m:'+k+':'+d,!(S.metrics[k]&&S.metrics[k][d]!=null));
+const putProfile=()=>touch('p',false);
+
+/* ================= 训练统计 ================= */
+const trained=k=>{const d=S.workouts[k];return !!(d&&d.items&&d.items.length)};
+function weekStart(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
+const setVol=s=>(+s.w||0)*(+s.r||0);
+const e1rm=s=>(+s.w||0)*(1+(+s.r||0)/30);
+function itemVol(it){return it.kind==='c'?0:(it.sets||[]).reduce((a,s)=>a+setVol(s),0)}
+function streak(){let d=today();if(!trained(d))d=addDays(d,-1);let n=0;while(trained(d)){n++;d=addDays(d,-1)}return n}
+function muscleLoad(items){
+  const L={};
+  items.forEach(it=>{const ms=it.muscles||musclesOf(it.name);if(!ms.length)return;
+    let v=it.kind==='c'?(+it.min||0)*20:itemVol(it);if(!v&&it.kind!=='c')v=(it.sets||[]).reduce((a,s)=>a+(+s.r||0),0)*20;
+    ms.forEach((m,i)=>{L[m]=(L[m]||0)+v*(i===0?1:.5)})});
+  return L;
+}
+function autoTitle(items){
+  const L=muscleLoad(items),G={legs:['quads','hamstrings','glutes','calves'],push:['chest','shoulders','triceps'],pull:['lats','traps','biceps','forearms','lowerback'],core:['abs']};
+  const tot=Object.values(L).reduce((a,b)=>a+b,0);
+  if(!tot)return items.some(i=>i.kind==='c')?'有氧训练':'训练';
+  const sh=k=>G[k].reduce((a,m)=>a+(L[m]||0),0)/tot;
+  if(sh('legs')>.6)return '腿部训练';if(sh('push')>.6)return '推类训练';if(sh('pull')>.6)return '拉类训练';if(sh('core')>.6)return '核心训练';
+  return '综合训练';
+}
+function exerciseIndex(){
+  const m={};Object.keys(S.workouts).sort().forEach(k=>(S.workouts[k].items||[]).forEach(it=>{const e=m[it.name]||(m[it.name]={n:0,last:'',kind:it.kind});e.n++;e.last=k;e.kind=it.kind;e.item=it}));
+  return m;
+}
+function lastOf(name,before){
+  const ks=Object.keys(S.workouts).filter(k=>!before||k<before).sort().reverse();
+  for(const k of ks){const it=(S.workouts[k].items||[]).find(x=>x.name===name);if(it)return {date:k,it}}
+  return null;
+}
+function bestW(name,excludeDate){let b=0,br=0;Object.keys(S.workouts).forEach(k=>{if(k===excludeDate)return;(S.workouts[k].items||[]).forEach(it=>{if(it.name!==name||it.kind==='c')return;it.sets.forEach(s=>{if(+s.w>b)b=+s.w;if(!+s.w&&+s.r>br)br=+s.r})})});return {w:b,r:br}}
+function summary(it){
+  if(it.kind==='c'){const a=[];if(+it.min)a.push(fmt(it.min,0)+' 分钟');if(+it.km)a.push(fmt(it.km,2)+' 公里');return a.join(' · ')||'—'}
+  const s=(it.sets||[]).filter(x=>+x.r>0);if(!s.length)return '—';
+  const one=x=>(+x.w?W1(x.w)+UN():'自重')+' × '+fmt(x.r,0);
+  if(s.every(x=>+x.w===+s[0].w&&+x.r===+s[0].r))return one(s[0])+' × '+s.length+'组';
+  if(s.every(x=>+x.w===+s[0].w))return (+s[0].w?W1(s[0].w)+UN():'自重')+' × '+s.map(x=>fmt(x.r,0)).join('/');
+  return s.map(one).join('，');
+}
+function bestSet(it){if(it.kind==='c')return null;let b=null;(it.sets||[]).forEach(s=>{if(!b||+s.w>+b.w||(+s.w===+b.w&&+s.r>+b.r))b=s});return b}
+
+/* ================= 训练会话 ================= */
+let LW=null,EW=null;   // LW：正在进行的训练；EW：正在修改的某一天
+function loadSession(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&Array.isArray(s.items))LW=s}catch(e){}}
+function saveSession(){if(!LW||demo||LW.demo)return;try{localStorage.setItem(SKEY,JSON.stringify(LW))}catch(e){}}
+function clearSession(){LW=null;try{localStorage.removeItem(SKEY)}catch(e){}}
+function newItem(name){
+  const kind=kindOf(name),last=lastOf(name);
+  const it={id:uid(),name,kind};
+  if(kind==='c'){it.min=last&&last.it.min||'';it.km=last&&last.it.km||'';it.done=false}
+  else it.sets=last&&last.it.sets&&last.it.sets.length?last.it.sets.map(s=>({w:+s.w||0,r:+s.r||'',done:false})):[{w:'',r:'',done:false}];
+  return it;
+}
+function startSession(items,title){LW={mode:'live',date:today(),start:Date.now(),title:title||'',items:items||[],restEnd:0,demo:demo};saveSession();R={tab:'train',page:null};render()}
+
+/* ================= 人体肌肉图 ================= */
+const mir=p=>p.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g,(_,x,y)=>(200-+x)+','+y);
+const FRONT=[['shoulders','e',70,80,15,13],['chest','p','M98,74 L76,78 Q66,92 72,108 Q86,116 98,110 Z'],['biceps','p','M60,92 Q50,110 54,132 Q62,136 66,130 Q70,110 66,94 Z'],
+ ['forearms','p','M52,138 Q42,160 44,186 Q50,190 54,186 Q62,162 64,138 Z'],['abs','p','M76,114 Q72,140 80,170 L86,168 L86,118 Z'],['quads','p','M80,200 Q70,240 76,290 Q84,300 92,292 Q98,250 96,206 Z'],
+ ['calves','p','M78,318 Q72,350 80,388 L88,388 Q94,350 90,318 Z']];
+const BACK=[['traps','p','M100,56 L84,72 L72,80 L92,86 L100,118 Z'],['shoulders','e',70,82,14,12],['lats','p','M74,92 Q68,124 84,160 L96,150 L96,118 L90,92 Z'],
+ ['triceps','p','M58,94 Q50,112 54,134 Q62,138 66,132 Q70,112 66,96 Z'],['forearms','p','M52,140 Q42,162 44,186 Q50,190 54,186 Q62,164 64,140 Z'],['glutes','p','M98,192 Q80,188 76,208 Q78,226 96,226 Q100,214 98,192 Z'],
+ ['hamstrings','p','M78,232 Q72,262 80,296 L94,296 Q98,264 96,232 Z'],['calves','p','M78,312 Q68,336 76,364 Q84,372 90,362 Q96,336 90,312 Z']];
+function shape(d,on){const c='m'+(on.has(d[0])?' on':'');
+  if(d[1]==='e')return `<ellipse class="${c}" cx="${d[2]}" cy="${d[3]}" rx="${d[4]}" ry="${d[5]}"/><ellipse class="${c}" cx="${200-d[2]}" cy="${d[3]}" rx="${d[4]}" ry="${d[5]}"/>`;
+  return `<path class="${c}" d="${d[2]}"/><path class="${c}" d="${mir(d[2])}"/>`}
+function bodyMap(on){
+  on=new Set(on);
+  const head='<ellipse class="o" cx="100" cy="30" rx="16" ry="20"/><path class="o" d="M92,49 L91,62 M108,49 L109,62"/>';
+  const hands='<ellipse class="o" cx="46" cy="198" rx="6" ry="9"/><ellipse class="o" cx="154" cy="198" rx="6" ry="9"/>';
+  const feet='<ellipse class="o" cx="84" cy="398" rx="9" ry="5"/><ellipse class="o" cx="116" cy="398" rx="9" ry="5"/>';
+  let absc='';[116,132,148].forEach(y=>{absc+=`<rect class="m${on.has('abs')?' on':''}" x="88" y="${y}" width="11" height="14" rx="3"/><rect class="m${on.has('abs')?' on':''}" x="101" y="${y}" width="11" height="14" rx="3"/>`});
+  absc+=`<path class="m${on.has('abs')?' on':''}" d="M88,166 L112,166 L108,190 Q100,196 92,190 Z"/>`;
+  const knees='<circle class="o" cx="86" cy="305" r="6"/><circle class="o" cx="114" cy="305" r="6"/>';
+  const lb=`<path class="m${on.has('lowerback')?' on':''}" d="M88,154 L112,154 L114,186 L86,186 Z"/>`;
+  const trR=`<path class="m${on.has('traps')?' on':''}" d="M100,56 L116,72 L128,80 L108,86 L100,118 Z"/>`;
+  const f=FRONT.map(d=>shape(d,on)).join('')+absc;
+  const b=BACK.slice(1).map(d=>shape(d,on)).join('')+`<path class="m${on.has('traps')?' on':''}" d="${BACK[0][2]}"/>`+trR+lb;
+  return `<svg viewBox="0 0 400 410" role="img" aria-label="肌肉图"><g>${head}${f}${hands}${knees}${feet}</g><g transform="translate(200,0)">${head}${b}${hands}${feet}</g></svg>`;
+}
+
+/* ================= 图表 ================= */
+const CH={};let chN=0;
+function chart(o){const id='c'+(++chN);CH[id]=o;return `<div class="chart ${o.cls||''}" data-ch="${id}"><svg></svg><div class="tip" hidden></div></div>`}
+function smoothPath(P){if(P.length<3)return P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  let d='M'+P[0][0].toFixed(1)+' '+P[0][1].toFixed(1);
+  for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
+    const lo=Math.min(p1[1],p2[1]),hi=Math.max(p1[1],p2[1]),cl=v=>Math.max(lo,Math.min(hi,v));const c1=[p1[0]+(p2[0]-p0[0])/6,cl(p1[1]+(p2[1]-p0[1])/6)],c2=[p2[0]-(p3[0]-p1[0])/6,cl(p2[1]-(p3[1]-p1[1])/6)];
+    d+=` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}
+  return d}
+function niceStep(raw){const p=10**Math.floor(Math.log10(raw||1));const f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
+function regress(pts){const n=pts.length;if(n<2)return null;let sx=0,sy=0,sxy=0,sxx=0;pts.forEach(p=>{sx+=p.x;sy+=p.y;sxy+=p.x*p.y;sxx+=p.x*p.x});const den=n*sxx-sx*sx;if(!den)return null;const a=(n*sxy-sx*sy)/den;return {a,b:(sy-a*sx)/n}}
+function drawChart(el){
+  const o=CH[el.dataset.ch];if(!o)return;const svg=el.querySelector('svg'),tip=el.querySelector('.tip');
+  const W=el.clientWidth,H=el.clientHeight;if(!W)return;const pts=o.pts;
+  const col=o.color||'#9878fa',axis=o.axis||'#85858e';
+  if(!pts.length||(pts.length<2&&!o.spark&&!o.bars)){svg.innerHTML=o.spark?'':`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="${axis}" font-size="14">${pts.length?'再记一次，就能连成曲线':'还没有数据'}</text>`;return}
+  const L=o.spark?2:(o.L||44),Rr=o.spark?4:14,T=o.spark?6:14,B=o.spark?4:28;
+  let x0=Math.min(...pts.map(p=>p.x)),x1=Math.max(...pts.map(p=>p.x));if(x0===x1){x0-=1;x1+=1}
+  let ys=pts.flatMap(p=>[p.y,p.y2]).filter(v=>v!=null&&isFinite(v));let y0=Math.min(...ys),y1=Math.max(...ys);
+  if(o.zero)y0=Math.min(0,y0);const pd=Math.max((y1-y0)*.12,o.minPad||.5);if(!o.zero)y0-=pd;y1+=pd;
+  const X=x=>L+(x-x0)/(x1-x0)*(W-L-Rr),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+  let g='';
+  if(!o.spark){const st=niceStep((y1-y0)/4);for(let v=Math.ceil(y0/st)*st;v<=y1+1e-9;v+=st){const yy=Y(v);if(o.grid)g+=`<line x1="${L}" x2="${W-Rr}" y1="${yy}" y2="${yy}" stroke="${o.gridc||'#ececf0'}"/>`;g+=`<text x="${L-8}" y="${yy+4}" text-anchor="end" fill="${axis}" font-size="12" font-weight="600">${(o.yfmt||fmt)(v)}</text>`}
+    const xl=(o.xlabels||[pts[0],pts[pts.length-1]]).filter(Boolean);const gap=Math.max(46,Math.max(...xl.map(p=>String(p.lab).length))*7.2+10);const keep=[];
+    xl.forEach((p,i)=>{const xx=X(p.x);if(keep.length&&xx-keep[keep.length-1].xx<gap){if(i===xl.length-1)keep.pop();else return}keep.push({p,xx})});
+    keep.forEach(({p,xx})=>{g+=`<text x="${Math.min(W-Rr-24,Math.max(L+14,xx))}" y="${H-8}" text-anchor="middle" fill="${axis}" font-size="12" font-weight="600">${p.lab}</text>`})}
+  const P=pts.map(p=>[X(p.x),Y(p.y)]);let body='';
+  if(o.bars){const bw=Math.max(2,Math.min(10,(W-L-Rr)/pts.length*.55));pts.forEach((p,i)=>{if(o.bars2){body+=`<rect x="${P[i][0]-bw/2}" y="${Y(p.y)}" width="${bw}" height="${Math.max(1,Y(p.y2)-Y(p.y))}" rx="1" fill="${col}"/>`}else{const yb=Y(Math.max(y0,0));body+=`<rect x="${P[i][0]-bw/2}" y="${P[i][1]}" width="${bw}" height="${Math.max(1,yb-P[i][1])}" fill="${o.colors?o.colors[i%o.colors.length]:col}"/>`}})}
+  else{
+    const line=o.smooth?smoothPath(P):P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+    if(o.area){const gid='g'+el.dataset.ch;body+=`<defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${line} L${P[P.length-1][0]} ${H-B} L${P[0][0]} ${H-B} Z" fill="url(#${gid})"/>`}
+    if(!o.noLine)body+=`<path d="${line}" fill="none" stroke="${col}" stroke-width="${o.sw||2.5}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if(o.dots)pts.forEach((p,i)=>{body+=`<circle cx="${P[i][0]}" cy="${P[i][1]}" r="${o.dotr||3.5}" fill="${o.dotc||col}"/>`});
+    if(o.ma&&pts.length>2){const k=o.ma,mp=pts.map((p,i)=>{const a=pts.slice(Math.max(0,i-k+1),i+1);return [X(p.x),Y(a.reduce((s,q)=>s+q.y,0)/a.length)]});body+=`<path d="${smoothPath(mp)}" fill="none" stroke="${o.mac||'#25c68a'}" stroke-width="2.5"/>`}
+    if(o.trend){const r=regress(pts);if(r)body+=`<line x1="${X(x0)}" y1="${Y(r.a*x0+r.b)}" x2="${X(x1)}" y2="${Y(r.a*x1+r.b)}" stroke="${o.trendc||'#a3a3ab'}" stroke-width="1.6" stroke-dasharray="6 5"/>`}
+    if(o.mark!=null&&pts[o.mark]){const i=o.mark;body+=`<circle cx="${P[i][0]}" cy="${P[i][1]}" r="5.5" fill="${o.markc||'#f6535b'}" stroke="#fff" stroke-width="2"/>`}
+  }
+  svg.innerHTML=g+body+(o.spark?'':`<line class="xh" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="${axis}" stroke-dasharray="3 3" visibility="hidden"/>`);
+  if(o.spark){svg.onpointermove=svg.onpointerdown=svg.onpointerleave=null;return}
+  const xh=svg.querySelector('.xh');
+  const show=e=>{const r=svg.getBoundingClientRect(),mx=e.clientX-r.left;let k=0,bd=1e9;P.forEach((p,i)=>{const d=Math.abs(p[0]-mx);if(d<bd){bd=d;k=i}});
+    xh.setAttribute('x1',P[k][0]);xh.setAttribute('x2',P[k][0]);xh.setAttribute('visibility','visible');tip.textContent=(o.tipf||(p=>p.lab+'　'+fmt(p.y)))(pts[k]);tip.hidden=false;tip.style.left=Math.max(56,Math.min(W-56,P[k][0]))+'px'};
+  svg.onpointermove=show;svg.onpointerdown=show;svg.onpointerleave=()=>{tip.hidden=true;xh.setAttribute('visibility','hidden')};
+}
+function drawCharts(){document.querySelectorAll('[data-ch]').forEach(drawChart)}
+const ro=new ResizeObserver(()=>drawCharts());ro.observe(document.body);
+
+/* ================= 首页（GRIT） ================= */
+function vHome(){
+  const t=today(),now=new Date(),ws=weekStart(now);let wk='',cnt=0;
+  for(let i=0;i<7;i++){const d=new Date(ws);d.setDate(ws.getDate()+i);const k=ymd(d);const on=trained(k);if(on)cnt++;wk+=`<div><span>${'一二三四五六日'[i]}</span><i class="${on?'on':''}${k===t?' td':''}"></i></div>`}
+  const st=streak();
+  // 今天（含正在进行的训练）；今天没练就看最近一次
+  let items=[],label='今日训练',dk=t;
+  if(S.workouts[t])items=items.concat(S.workouts[t].items);
+  if(LW&&LW.date===t)items=items.concat(LW.items.map(it=>it.kind==='c'?(it.done?it:null):Object.assign({},it,{sets:it.sets.filter(s=>s.done)})).filter(it=>it&&(it.kind==='c'||it.sets.length)));
+  if(!items.length){const ks=Object.keys(S.workouts).filter(trained).sort();if(ks.length){dk=ks[ks.length-1];items=S.workouts[dk].items;label='上次训练 · '+nice(dk)}}
+  const Lm=muscleLoad(items),ms=Object.keys(Lm).sort((a,b)=>Lm[b]-Lm[a]);
+  const vol=items.reduce((a,it)=>a+itemVol(it),0),mx=ms.length?Lm[ms[0]]:1;
+  const live=LW?`<button class="cta" data-act="tab" data-v="train">继续训练　<span class="num" id="homeClock">${clock((Date.now()-LW.start)/1000)}</span></button>`:`<button class="cta edit-only" data-act="startBlank">开始训练</button>`;
+  return `${demoBar()}<div class="hero"><div class="d">${nice(t)}</div><h2>${st?`连续 ${st} 天<em>保持中。</em>`:`今天<em>开练吧。</em>`}</h2></div>
+  <div class="sec" style="display:flex;justify-content:space-between">本周活动<span class="muted">本周 ${cnt} 天</span></div><div class="wk">${wk}</div>
+  <div class="sec">${esc(label)}</div>
+  ${items.length?`<div class="map">${bodyMap(ms)}</div>
+  <div class="box"><div class="r"><span class="cap">总训练量</span><span class="big num">${W1(vol)} ${UN().toUpperCase()}</span></div>
+  <div class="split"><div><div class="cap">最强</div><div class="big pinkt">${ms[0]?MG[ms[0]]:'—'}</div></div><div><div class="cap">最弱</div><div class="big orgt">${ms.length>1?MG[ms[ms.length-1]]:'—'}</div></div></div></div>
+  <div class="sec">主要肌群</div><div class="bars">${ms.slice(0,6).map(m=>`<div class="row"><span>${MG[m]}</span><div class="bar"><b style="width:${Math.round(Lm[m]/mx*100)}%"></b></div><span class="num" style="text-align:right">${Math.round(Lm[m]/Object.values(Lm).reduce((a,b)=>a+b,0)*100)}%</span></div>`).join('')}</div>`
+  :`<div class="map" style="opacity:.55">${bodyMap([])}</div><div class="empty">还没有训练记录。点下面开始第一次，或者去「我的」载入示例数据看看效果。</div>`}
+  ${live}`;
+}
+function demoBar(){return demo?`<div class="demo"><span>正在看示例数据，不会保存</span><button data-act="demoOff">退出示例</button></div>`:''}
+
+/* ================= 训练（GRIT） ================= */
+const CKS='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function vTrainHome(){
+  const ks=Object.keys(S.workouts).filter(trained).sort();const last=ks[ks.length-1];
+  return `${demoBar()}<div class="top"><h1>训练</h1></div>
+  <button class="cta" data-act="startBlank">开始空白训练</button>
+  ${last?`<button class="cta ghost" data-act="repeat" data-d="${last}">重复上次：${esc(S.workouts[last].title||autoTitle(S.workouts[last].items))}（${md(last)}）</button>`:''}
+  <div class="sec">我的计划</div>
+  <div class="list">${S.routines.length?S.routines.map((r,i)=>`<div class="li"><div class="n"><b>${esc(r.name)}</b><span>${r.items.map(x=>esc(x.name)).join(' · ')}</span></div><button class="sq p" data-act="startR" data-i="${i}">开始</button><button class="sq" data-act="delR" data-i="${i}" aria-label="删除计划">×</button></div>`).join(''):'<div class="empty">还没有计划。训练时点右上角「⋯」，可以把这次训练存成计划。</div>'}</div>
+  <div class="sec">最近训练</div>
+  <div class="list">${ks.slice(-5).reverse().map(k=>`<button class="li" data-act="editDay" data-d="${k}"><div class="n"><b>${esc(S.workouts[k].title||autoTitle(S.workouts[k].items))}</b><span>${nice(k)} · ${S.workouts[k].items.map(i=>esc(i.name)).join('、')}</span></div><span class="chev">›</span></button>`).join('')||'<div class="empty">还没有记录</div>'}</div>`;
+}
+function cur(){return R.page&&R.page.type==='edit'?EW:LW}
+function vWorkout(w){
+  const live=w.mode==='live';const best={};
+  w.items.forEach(it=>{if(!best[it.name])best[it.name]=bestW(it.name,live?null:w.date)});
+  const vol=w.items.reduce((a,it)=>a+(it.kind==='c'?0:it.sets.filter(s=>live?s.done:1).reduce((x,s)=>x+setVol(s),0)),0);
+  const title=w.title||autoTitle(w.items.length?w.items:[]);
+  const rest=live&&w.restEnd>Date.now();
+  let h=`${demoBar()}<div class="wtop"><button class="back" data-act="${live?'tab':'back'}" data-v="home" aria-label="返回">←</button><button class="t" data-act="rename">${esc(live?title:'编辑 · '+nice(w.date))}</button>${live?`<span class="clk num" id="wClock">${clock((Date.now()-w.start)/1000)}</span>`:''}<button class="back" data-act="wMenu" aria-label="更多">⋯</button></div>`;
+  h+=`<div class="wbar"><div><div class="cap">训练量</div><div class="v num"><span id="wVol">${W1(vol)}</span><small>${UN().toUpperCase()}</small></div></div>`;
+  h+=live?`<div><div class="cap">休息</div><div class="v num rest" id="wRest">${rest?clock((w.restEnd-Date.now())/1000):'--:--'}</div></div><div class="btns"><button class="sq" data-act="rest30">+30</button><button class="sq p" data-act="restSkip">跳过</button></div></div>`:`<div></div><div></div></div>`;
+  w.items.forEach((it,i)=>{
+    const ms=it.muscles||musclesOf(it.name),last=lastOf(it.name,live?null:w.date);
+    h+=`<div class="ex"><div class="h"><div class="n">${esc(it.name)}</div>${ms[0]?`<span class="tag">${MG[ms[0]]}</span>`:''}<button class="sq" data-act="exMenu" data-i="${i}" aria-label="动作选项">⋯</button></div>${last?`<div class="last">上次 ${md(last.date)}：${esc(summary(last.it))}</div>`:''}`;
+    if(it.kind==='c'){h+=`<div class="cardio"><div><label>时长（分钟）</label><input inputmode="decimal" data-i="${i}" data-f="min" value="${esc(it.min)}"></div><div><label>距离（公里）</label><input inputmode="decimal" data-i="${i}" data-f="km" value="${esc(it.km)}"></div>${live?`<button class="ck${it.done?' on':''}" data-act="doneC" data-i="${i}" aria-label="完成">${CKS}</button>`:'<span></span>'}</div></div>`;return}
+    h+=`<div class="st hd"><span>组</span><span>重量</span><span>次数</span><span></span><span>${live?'完成':'删'}</span></div>`;
+    it.sets.forEach((s,j)=>{const isPr=(live?s.done:1)&&((+s.w>0&&+s.w>best[it.name].w)||(!+s.w&&+s.r>best[it.name].r&&best[it.name].w===0));
+      h+=`<div class="st rw${live&&s.done?' dn':''}"><span class="i">${j+1}</span><input inputmode="decimal" placeholder="${isLb()?'lb':'kg'}" data-i="${i}" data-j="${j}" data-f="w" value="${s.w===''?'':W1(s.w)}" aria-label="第${j+1}组重量"><input inputmode="numeric" placeholder="次数" data-i="${i}" data-j="${j}" data-f="r" value="${esc(s.r)}" aria-label="第${j+1}组次数"><span class="pr${isPr?' on':''}">PR</span>${live?`<button class="ck${s.done?' on':''}" data-act="doneS" data-i="${i}" data-j="${j}" aria-label="完成这一组">${CKS}</button>`:`<button class="sq" data-act="delSet" data-i="${i}" data-j="${j}" aria-label="删除这一组">×</button>`}</div>`});
+    h+=`<button class="addset" data-act="addSet" data-i="${i}">＋ 添加一组</button></div>`;
+  });
+  h+=`<button class="addex" data-act="picker">＋ 添加动作</button>`;
+  h+=live?`<div class="wfoot"><button class="cta" data-act="finish">结束训练</button><button class="trash" data-act="discard" aria-label="放弃训练"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`
+    :`<div class="wfoot"><button class="cta" data-act="saveEdit">保存修改</button><button class="trash" data-act="delDay" aria-label="删除这天"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`;
+  return h;
+}
+function updVol(){const w=cur();if(!w)return;const live=w.mode==='live';const v=w.items.reduce((a,it)=>a+(it.kind==='c'?0:it.sets.filter(s=>live?s.done:1).reduce((x,s)=>x+setVol(s),0)),0);const e=$('#wVol');if(e)e.textContent=W1(v)}
+function cleanItems(w,onlyDone){
+  return w.items.map(it=>{
+    if(it.kind==='c'){if(onlyDone&&!it.done)return null;const o={id:it.id,name:it.name,kind:'c',min:num(it.min),km:num(it.km)};return o.min||o.km?o:null}
+    const sets=it.sets.filter(s=>(!onlyDone||s.done)&&num(s.r)>0).map(s=>({w:num(s.w),r:num(s.r)}));
+    return sets.length?{id:it.id,name:it.name,kind:'s',sets}:null}).filter(Boolean);
+}
+
+/* ================= 分析（Flex 风格） ================= */
+let q='',EXM='w',EXR='d';
+function vAna(){
+  const m=exerciseIndex();const names=Object.keys(m).sort((a,b)=>m[b].last.localeCompare(m[a].last));
+  return `${demoBar()}<div class="search"><span aria-hidden="true">⌕</span><input id="anaQ" placeholder="搜索动作…" value="${esc(q)}" autocomplete="off"><button data-act="hist" aria-label="训练日历" style="font-size:14px;color:var(--acc)">日历</button></div>
+  <div class="fxl">${names.map(n=>{const it=m[n].item,b=bestSet(it);return `<button class="li" data-act="exd" data-n="${esc(n)}"${q&&!n.includes(q)?' hidden':''}><div><b>${esc(n)}</b><span>${ago(m[n].last)} · 共 ${m[n].n} 次</span></div><span class="num">${it.kind==='c'?esc(summary(it)):b?(fmt(b.r,0)+' × '+(+b.w?W1(b.w)+' '+UN():'自重')):''}</span></button>`}).join('')||'<div class="empty">还没有记录过动作。</div>'}</div>`;
+}
+function exSeries(name){
+  const rows=[];Object.keys(S.workouts).sort().forEach(k=>(S.workouts[k].items||[]).filter(x=>x.name===name).forEach(it=>rows.push({d:k,it})));return rows;
+}
+function vEx(name){
+  const rows=exSeries(name),kind=rows.length?rows[0].it.kind:kindOf(name);
+  const M=kind==='c'?[['min','时长','#9878fa'],['km','距离','#25c68a']]:[['w','最大重量','#9878fa'],['r','最多次数','#25c68a'],['e','最大单次','#84a6fa'],['v','训练量','#f6535b']];
+  if(!M.some(x=>x[0]===EXM))EXM=M[0][0];
+  const val=it=>{if(kind==='c')return +it[EXM]||0;const s=it.sets;if(EXM==='w')return Math.max(...s.map(x=>+x.w||0));if(EXM==='r')return Math.max(...s.map(x=>+x.r||0));if(EXM==='e')return Math.max(...s.map(e1rm));return s.reduce((a,x)=>a+setVol(x),0)};
+  const conv=v=>kind==='c'||EXM==='r'?v:kgTo(v);
+  const grp={};rows.forEach(r=>{const d=parse(r.d);let k=r.d;if(EXR==='w')k=ymd(weekStart(d));if(EXR==='m')k=r.d.slice(0,7)+'-01';if(EXR==='y')k=r.d.slice(0,4)+'-01-01';const v=conv(val(r.it));grp[k]=EXM==='v'||(kind==='c')?(EXR==='d'?Math.max(grp[k]||0,v):(grp[k]||0)+v):Math.max(grp[k]||0,v)});
+  const lab=k=>{const d=parse(k);return EXR==='y'?String(d.getFullYear()):EXR==='m'?(d.getMonth()+1)+'月':pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
+  const pts=Object.keys(grp).sort().map(k=>({x:+parse(k)/864e5,y:grp[k],lab:lab(k)}));
+  const u=kind==='c'?(EXM==='min'?'分钟':'公里'):EXM==='r'?'次':UN();
+  const xl=pts.length>5?[0,.25,.5,.75,1].map(f=>pts[Math.round(f*(pts.length-1))]):pts;
+  let snap='',hist='';
+  if(kind!=='c'&&rows.length){
+    const first=rows[0].it,lastR=rows[rows.length-1].it;const e=Math.max(...lastR.sets.map(e1rm)),e0=Math.max(...first.sets.map(e1rm));
+    const mw=Math.max(...rows.flatMap(r=>r.it.sets.map(s=>+s.w||0)));const tr=rows.reduce((a,r)=>a+r.it.sets.reduce((x,s)=>x+(+s.r||0),0),0);
+    snap=`<div class="snap"><div><small>预估最大重量</small><div class="v num">${W1(e)}<small> ${UN()}</small></div><div class="up">${e>=e0?'↑ +':'↓ '}${W1(Math.abs(e-e0))}</div></div><div><small>最大重量</small><div class="v num">${W1(mw)}<small> ${UN()}</small></div></div><div><small>总次数</small><div class="v num">${tr}</div></div></div>`;
+    let run=0;hist=rows.map(r=>{const b=Math.max(...r.it.sets.map(s=>+s.w||0));const isNew=b>run&&run>0;run=Math.max(run,b);return {r,isNew}}).reverse().slice(0,20).map(({r,isNew})=>`<div class="hist"><div class="hd"><span>${nice(r.d)}</span><span class="muted">训练量 ${W1(itemVol(r.it))} ${UN()}</span></div>${r.it.sets.map((s,i)=>`<div class="ln"><span>${i+1}</span><span class="num">${+s.w?W1(s.w)+' '+UN():'自重'} × ${fmt(s.r,0)}</span><span class="muted">1RM ${W1(e1rm(s))}</span>${isNew&&+s.w===Math.max(...r.it.sets.map(x=>+x.w||0))&&i===r.it.sets.findIndex(x=>+x.w===Math.max(...r.it.sets.map(y=>+y.w||0)))?'<span class="nm">新纪录</span>':''}</div>`).join('')}</div>`).join('');
+  }else if(rows.length){hist=rows.slice().reverse().slice(0,20).map(r=>`<div class="hist"><div class="hd"><span>${nice(r.d)}</span><span class="muted">${esc(summary(r.it))}</span></div></div>`).join('')}
+  return `${demoBar()}<div class="top"><button class="back" data-act="back" aria-label="返回">←</button><h1 style="font-weight:500">${esc(name)}</h1></div>
+  <div class="seg">${[['d','日'],['w','周'],['m','月'],['y','年']].map(([k,t])=>`<button class="${EXR===k?'on':''}" data-act="exr" data-v="${k}">${t}</button>`).join('')}</div>
+  <div class="chips">${M.map(([k,t,c])=>`<button class="chip${EXM===k?' on':''}" data-act="exm" data-v="${k}"><i style="background:${c}"></i>${t}</button>`).join('')}</div>
+  ${chart({pts,smooth:true,area:true,trend:true,grid:true,xlabels:xl,color:(M.find(x=>x[0]===EXM)||M[0])[2],tipf:p=>p.lab+'　'+fmt(p.y)+' '+u,yfmt:v=>fmt(v,0)})}
+  <div class="fxrow"><a href="#h" style="color:inherit;text-decoration:none;display:flex;gap:6px;align-items:center;min-height:40px">⟲ 历史</a><button data-act="exOpt">☰ 选项</button></div>
+  ${snap}<div class="sec" id="h" style="color:var(--ink)">组记录</div>${hist||'<div class="empty">没有记录</div>'}`;
+}
+let calM=new Date(),calSel=null;
+function vHist(){
+  const y=calM.getFullYear(),m=calM.getMonth(),lead=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+  let c='一二三四五六日'.split('').map(x=>`<span class="w">${x}</span>`).join('')+'<span></span>'.repeat(lead);
+  for(let i=1;i<=n;i++){const k=ymd(new Date(y,m,i));c+=`<button class="num${trained(k)?' on':''}${k===today()?' td':''}${k===calSel?' sel':''}" data-act="calDay" data-d="${k}">${i}</button>`}
+  const ks=Object.keys(S.workouts).filter(trained).sort().reverse();
+  const det=calSel?`<div class="box"><div class="r"><b>${nice(calSel)}</b><button class="sq p edit-only" data-act="editDay" data-d="${calSel}">${trained(calSel)?'修改':'补记'}</button></div>${trained(calSel)?S.workouts[calSel].items.map(it=>`<div class="r"><span>${esc(it.name)}</span><span class="muted">${esc(summary(it))}</span></div>`).join(''):'<div class="r muted">这天没有训练</div>'}</div>`:'';
+  return `${demoBar()}<div class="top"><button class="back" data-act="back" aria-label="返回">←</button><h1 style="font-weight:500">训练日历</h1></div>
+  <div class="top" style="padding-top:0"><button class="sq" data-act="calM" data-v="-1" aria-label="上个月">‹</button><h1 style="text-align:center;font-size:17px">${y}年${m+1}月</h1><button class="sq" data-act="calM" data-v="1" aria-label="下个月">›</button></div>
+  <div class="cal">${c}</div>${det}
+  <div class="sec" style="color:var(--ink)">全部训练（${ks.length} 天）</div><div class="list">${ks.slice(0,60).map(k=>`<button class="li" data-act="calPick" data-d="${k}"><div class="n"><b>${nice(k)}</b><span>${esc(S.workouts[k].title||autoTitle(S.workouts[k].items))} · ${S.workouts[k].items.length} 个动作</span></div><span class="chev">›</span></button>`).join('')}</div>`;
+}
+
+/* ================= 身体数据（wger 风格） ================= */
+const MET={bodyfat:{n:'体脂',u:'%',dp:1,t:'line'},bp:{n:'血压',u:'mmHg',t:'bp'},hr:{n:'静息心率',u:'bpm',dp:0,t:'line',flat:1},sleep:{n:'睡眠',u:'h',dp:1,t:'bar'},steps:{n:'步数',u:'步',dp:0,t:'bar'},dist:{n:'距离',u:'公里',dp:2,t:'bar'},
+ chest:{n:'胸围',u:'cm',dp:1,t:'line',g:1},waist:{n:'腰围',u:'cm',dp:1,t:'line',g:1},hip:{n:'臀围',u:'cm',dp:1,t:'line',g:1},arm:{n:'臂围',u:'cm',dp:1,t:'line',g:1},thigh:{n:'大腿围',u:'cm',dp:1,t:'line',g:1}};
+let BR='m1';const RANGES=[['all','全部',0],['y1','1 年',365],['m3','3 个月',90],['m1','1 个月',30],['w1','1 周',7]];
+const inRange=k=>{const r=RANGES.find(x=>x[0]===BR);return !r[2]||dayDiff(k,today())<r[2]};
+const sleepTxt=v=>Math.floor(v)+':'+pad(Math.round((v%1)*60));
+function mval(k,v){if(k==='bp')return v;if(k==='sleep')return sleepTxt(v);if(k==='steps')return Number(v).toLocaleString('en-US');return fmt(v,MET[k].dp)}
+function bmiOf(kg){const h=S.profile.height;return h?kg/((h/100)**2):null}
+const bmiCat=b=>b<18.5?'偏瘦':b<24?'正常':b<28?'超重':'肥胖';
+function series(k){
+  if(k==='weight')return Object.keys(S.weights).sort().map(d=>({d,v:S.weights[d]}));
+  if(k==='bmi'){if(!S.profile.height)return [];return Object.keys(S.weights).sort().map(d=>({d,v:bmiOf(S.weights[d])}))}
+  const o=S.metrics[k]||{};return Object.keys(o).sort().map(d=>({d,v:o[d]}));
+}
+function chip(k,arr){
+  if(!arr.length)return '';
+  if(k==='bp'){const a=arr.map(x=>String(x.v).split('/').map(Number));return `平均 ${Math.round(a.reduce((s,x)=>s+x[0],0)/a.length)}/${Math.round(a.reduce((s,x)=>s+x[1],0)/a.length)}`}
+  if(MET[k]&&MET[k].t==='bar'){const av=arr.reduce((s,x)=>s+ +x.v,0)/arr.length;return '平均 '+mval(k,av)}
+  if(k==='bmi')return bmiCat(arr[arr.length-1].v);
+  if(arr.length<2)return '';
+  const r=regress(arr.map(x=>({x:+parse(x.d)/864e5,y:+x.v})));if(!r)return '';const wk=r.a*7;
+  if(Math.abs(wk)<(MET[k]&&MET[k].flat?.5:.05))return '→ 稳定';
+  return (wk>0?'↗ +':'↘ ')+fmt(wk,2)+' '+(k==='weight'?UN():MET[k].u)+'/周';
+}
+function card(k){
+  const isW=k==='weight',isB=k==='bmi',arr=series(k).filter(x=>inRange(x.d)),all=series(k),last=all[all.length-1];
+  const name=isB?'BMI':MET[k].n,unit=isB?'':MET[k].u;
+  let pts,o;
+  if(k==='bp'){pts=arr.map(x=>{const a=String(x.v).split('/').map(Number);return {x:+parse(x.d)/864e5,y:a[0],y2:a[1]}});o={pts,spark:true,bars:true,bars2:true,cls:'sm',color:'#9878fa'}}
+  else{pts=arr.map(x=>({x:+parse(x.d)/864e5,y:+x.v}));o=MET[k]&&MET[k].t==='bar'?{pts,spark:true,bars:true,zero:true,cls:'sm',color:'#9878fa',colors:k==='sleep'?['#9878fa','#b897f9','#25c68a','#84a6fa']:null}:{pts,spark:true,cls:'sm',color:'#9878fa',sw:1.8,dots:k==='bmi'?false:pts.length<14,dotr:2.5}}
+  const ch=chip(k,arr);
+  return `<button class="vc" data-act="metric" data-k="${k}"><div class="t">${name}<span>${last?ago(last.d):''}</span></div><div class="val num">${last?mval(isB?'bodyfat':k,last.v):'—'}${last&&unit?`<small>${unit}</small>`:''}</div>${chart(o)}<div class="bt">${ch?`<span class="pill">${ch}</span>`:'<span></span>'}<span class="plus edit-only" data-act="addM" data-k="${isB?'weight':k}" role="button" aria-label="添加${name}">＋</span></div></button>`;
+}
+function vBody(){
+  const ws=series('weight'),arr=ws.filter(x=>inRange(x.d));
+  const pts=arr.map(x=>({x:+parse(x.d)/864e5,y:kgTo(x.v),lab:md(x.d)}));
+  const xl=pts.length>3?[.2,.5,.8].map(f=>pts[Math.round(f*(pts.length-1))]):pts;
+  const ch=arr.length>1?kgTo(arr[arr.length-1].v)-kgTo(arr[0].v):null;
+  return `${demoBar()}<div class="wgtop"><button data-act="back" aria-label="返回">←</button><h1>身体</h1></div>
+  <div class="rng">${RANGES.map(r=>`<button class="${BR===r[0]?'on':''}" data-act="br" data-v="${r[0]}">${r[1]}</button>`).join('')}</div>
+  <div class="wc"><h3>体重</h3>${chart({pts,dots:true,dotc:'#c9b8fb',noLine:true,ma:Math.min(7,Math.max(2,Math.round(pts.length/5))),mac:'#9878fa',grid:true,gridc:'#ececf0',axis:'#85858e',L:58,xlabels:xl,cls:'md',yfmt:v=>fmt(v,1)+' '+UN(),tipf:p=>p.lab+'　'+fmt(p.y)+' '+UN(),minPad:.3})}
+  <div style="text-align:center;font-size:14px;padding:4px 0 2px">总变化　<span class="num">${ch==null?'—':(ch>0?'+':'')+fmt(ch,2)+' '+UN()}</span></div>
+  <div class="ft"><button class="lk" data-act="metric" data-k="weight">查看详情</button><button class="plus edit-only" data-act="addM" data-k="weight" aria-label="记体重">＋</button></div></div>
+  <div class="grid2">${['bmi','bp','bodyfat','hr','sleep','steps','dist'].map(card).join('')}</div>
+  <div class="wsec">身体围度</div><div class="grid2">${['chest','waist','hip','arm','thigh'].map(card).join('')}</div>
+  <p class="note">BMI 按中国成人标准：低于 18.5 偏瘦，18.5–23.9 正常，24–27.9 超重，28 及以上肥胖。肌肉量大的人 BMI 偏高很常见。</p>
+  <button class="fab edit-only" data-act="fab" aria-label="添加数据">＋</button>`;
+}
+function vMetric(k){
+  const isW=k==='weight',isB=k==='bmi',name=isW?'体重':isB?'BMI':MET[k].n;
+  const arr=series(k);const pts=arr.filter(x=>inRange(x.d)).map(x=>{if(k==='bp'){const a=String(x.v).split('/').map(Number);return {x:+parse(x.d)/864e5,y:a[0],y2:a[1],lab:md(x.d)}}return {x:+parse(x.d)/864e5,y:isW?kgTo(x.v):+x.v,lab:md(x.d)}});
+  const xl=pts.length>3?[.1,.5,.9].map(f=>pts[Math.round(f*(pts.length-1))]):pts;
+  const u=isW?UN():isB?'':MET[k].u;
+  const o=k==='bp'?{pts,bars:true,bars2:true,grid:true,gridc:'#ececf0',axis:'#85858e',color:'#9878fa',xlabels:xl,cls:'md',tipf:p=>p.lab+'　'+p.y+'/'+p.y2}:{pts,dots:true,dotc:'#9878fa',grid:true,gridc:'#ececf0',axis:'#85858e',color:'#9878fa',smooth:false,sw:1.8,xlabels:xl,cls:'md',L:52,bars:MET[k]&&MET[k].t==='bar',zero:MET[k]&&MET[k].t==='bar',tipf:p=>p.lab+'　'+fmt(p.y,2)+' '+u};
+  return `${demoBar()}<div class="wgtop"><button data-act="back" aria-label="返回">←</button><h1>${name}</h1>${isB?'':`<button class="edit-only" data-act="addM" data-k="${k}" aria-label="添加">＋</button>`}</div>
+  <div class="rng">${RANGES.map(r=>`<button class="${BR===r[0]?'on':''}" data-act="br" data-v="${r[0]}">${r[1]}</button>`).join('')}</div>
+  <div class="wc" style="padding-top:10px">${chart(o)}</div>
+  <div style="margin:12px">${arr.slice().reverse().map(x=>`<div class="wl"><span>${nice(x.d)}</span><span><b class="num">${isW?W1(x.v):isB?fmt(x.v):mval(k,x.v)}</b> ${u} ${isB?'':`<button class="edit-only" data-act="delM" data-k="${k}" data-d="${x.d}" aria-label="删除">×</button>`}</span></div>`).join('')||'<div class="wl">还没有记录</div>'}</div>`;
+}
+
+/* ================= 个人资料（GRIT） ================= */
+function vMe(){
+  const p=S.profile,y=new Date().getFullYear(),ws=series('weight'),lw=ws[ws.length-1];
+  const yrs=p.since?Math.max(0,y-p.since):null,age=p.birth?y-p.birth:null;
+  const ini=(p.name||'我').trim().slice(0,p.name&&/^[a-z]/i.test(p.name)?2:1).toUpperCase();
+  const c=CFG();
+  const all=Object.keys(S.workouts).filter(trained),mon=all.filter(k=>k.slice(0,7)===today().slice(0,7)).length;
+  return `${demoBar()}<div class="top"><h1>我的</h1></div>
+  <div class="kme"><div class="pf"><button class="av edit-only" data-act="editP" aria-label="编辑资料">${esc(ini)}<i>✎</i></button><div><button class="nm2 edit-only" data-act="editP">${esc(p.name||'点这里填名字')}</button>${yrs!=null?`<div><span class="yr">练了 ${yrs} 年</span></div>`:''}</div></div>
+  <div class="kst"><div><b class="num">${all.length}</b><span>累计训练（天）</span></div><div><b class="num">${mon}</b><span>本月训练（天）</span></div><div><b class="num">${streak()}</b><span>连续训练（天）</span></div></div></div>
+  <div class="tiles"><button data-act="body"><span class="cap">体重<span class="hs">历史</span></span><span class="v num">${lw?W1(lw.v):'—'}</span><span class="u">${UN()}</span></button>
+  <button class="edit-only" data-act="editP"><span class="cap">身高</span><span class="v num">${hText(p.height)}</span><span class="u">${S.profile.hunit==='ft'?'英尺-英寸':'cm'}</span></button>
+  <button class="edit-only" data-act="editP"><span class="cap">开始于</span><span class="v num">${p.since||'—'}</span><span class="u">${yrs!=null?yrs+' 年':'点击填写'}</span></button>
+  <button class="edit-only" data-act="editP"><span class="cap">年龄</span><span class="v num">${age!=null?age:'—'}</span><span class="u">岁</span></button></div>
+  <div class="grp edit-only"><div class="gt">训练设置</div>
+  <div class="pr2">体重单位<div class="tg"><button class="${!isLb()?'on':''}" data-act="unit" data-v="kg">kg</button><button class="${isLb()?'on':''}" data-act="unit" data-v="lb">磅</button></div></div>
+  <div class="pr2">身高单位<div class="tg"><button class="${p.hunit!=='ft'?'on':''}" data-act="hunit" data-v="cm">cm</button><button class="${p.hunit==='ft'?'on':''}" data-act="hunit" data-v="ft">英尺</button></div></div>
+  <div class="pr2">组间休息<div class="tg">${[60,90,120,180].map(s=>`<button class="${p.rest===s?'on':''}" data-act="restDef" data-v="${s}">${s}秒</button>`).join('')}</div></div></div>
+  <div class="grp"><div class="gt">身体与数据</div>
+  <button class="pr2" data-act="body">身体数据与围度<span class="chev">›</span></button>
+  <button class="pr2" data-act="page" data-v="sync">云同步（可选）<span class="muted">${!c.on?'未开启':c.mode==='read'?'只读查看中':'已开启'} ›</span></button>
+  <button class="pr2 edit-only" data-act="page" data-v="backup">备份与恢复<span class="chev">›</span></button>
+  ${isNative()?'':'<button class="pr2" data-act="install">安装到手机<span class="muted">安卓 / iPhone ›</span></button>'}
+  <button class="pr2 edit-only" data-act="${demo?'demoOff':'demoOn'}">${demo?'退出示例数据':'载入示例数据（看效果用）'}<span class="chev">›</span></button></div>
+  <p class="note">所有记录默认只存在这部手机上，不需要账号，断网也能用。</p>`;
+}
+function vSync(){
+  const c=CFG(),rd=c.mode==='read';
+  return `<div class="top"><button class="back" data-act="back" aria-label="返回">←</button><h1>云同步（可选）</h1></div>
+  <p class="note">默认不开，不开也能完整使用。开启后，记录会多备份一份到你们自己的服务器，换手机不丢，另一个人还能用只读密钥查看。</p>
+  <div class="pad"><div class="tg" style="margin:8px 0 12px;display:inline-flex"><button class="${!rd?'on':''}" data-act="role" data-v="write" ${c.on?'disabled':''}>我来记录</button><button class="${rd?'on':''}" data-act="role" data-v="read" ${c.on?'disabled':''}>我只查看</button></div>
+  <label class="fld"><span>服务器地址</span><input id="sUrl" value="${esc(c.url)}" placeholder="https://你的服务器地址" ${c.on?'readonly':''} autocapitalize="off"></label>
+  <label class="fld"><span>${rd?'只读密钥（让他发给你）':'同步密钥'}</span><input id="sKey" value="${esc(c.key)}" ${c.on?'readonly':''} autocapitalize="off"></label>
+  ${rd?'':`<button class="btn g" data-act="genKey" ${c.on?'disabled':''}>生成密钥</button><label class="fld"><span>只读密钥（给查看的人）</span><div class="row2"><input id="sRead" value="${esc(c.readKey)}" readonly><button class="btn g" data-act="copyRead" style="flex:none">复制</button></div></label>`}
+  <div class="acts" style="justify-content:flex-start">${c.on?`<button class="btn g" data-act="syncNow">立即同步</button><button class="btn" data-act="syncOff">关闭同步</button>`:`<button class="btn" data-act="syncOn">开启同步</button>`}</div>
+  <p class="err" id="syncMsg" role="status">${esc(syncLine)}</p><p class="note" style="padding:0">密钥就是密码，谁拿到谁就能看。服务器部署方法见压缩包里 server/部署说明.md。</p></div>`;
+}
+function vBackup(){
+  return `<div class="top"><button class="back" data-act="back" aria-label="返回">←</button><h1>备份与恢复</h1></div>
+  <p class="note">点"复制全部数据"，会把所有记录变成一段文字放进剪贴板，粘贴到备忘录或发给自己就算备份。恢复时把那段文字粘贴到下面，点"导入"。</p>
+  <div class="acts pad" style="justify-content:flex-start"><button class="btn" data-act="exp">复制全部数据</button><button class="btn g" data-act="imp">从下面导入</button></div>
+  <textarea class="io" id="io" placeholder="在这里粘贴备份文字" aria-label="备份数据"></textarea>`;
+}
+
+/* ================= 路由与渲染 ================= */
+let R={tab:'home',page:null};const stack=[];
+function render(){
+  for(const k in CH)delete CH[k];
+  const p=R.page;let h,theme='';
+  if(p&&p.type==='edit'&&EW)h=vWorkout(EW);
+  else if(p&&p.type==='ex'){h=vEx(p.name);theme='fx'}
+  else if(p&&p.type==='hist'){h=vHist();theme='fx'}
+  else if(p&&p.type==='body'){h=vBody();theme='wg'}
+  else if(p&&p.type==='metric'){h=vMetric(p.k);theme='wg'}
+  else if(p&&p.type==='sync')h=vSync();
+  else if(p&&p.type==='backup')h=vBackup();
+  else if(R.tab==='train')h=LW?vWorkout(LW):vTrainHome();
+  else if(R.tab==='ana'){h=vAna();theme='fx'}
+  else if(R.tab==='me')h=vMe();
+  else h=vHome();
+  document.body.className=viewer()?'viewer':'';
+  $('#app').innerHTML=h;
+  document.querySelectorAll('nav#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===R.tab));
+  $('#liveDot').innerHTML=LW?'<i class="dot"></i>':'';
+  drawCharts();
+}
+function go(page){stack.push({tab:R.tab,page:R.page,y:scrollY});R.page=page;render();scrollTo(0,0)}
+function back(){const s=stack.pop();if(s){R.tab=s.tab;R.page=s.page;if(R.page&&R.page.type==='edit'&&!EW)R.page=null;render();scrollTo(0,s.y||0)}else{R.page=null;render()}}
+const viewer=()=>{const c=CFG();return c.on&&c.mode==='read'};
+
+/* ================= 面板与提示 ================= */
+function sheet(h){$('#sheetBox').innerHTML=h;$('#sheet').hidden=false;const i=$('#sheetBox input');if(i&&!i.readOnly&&i.type!=='date')setTimeout(()=>i.focus(),60)}
+function closeSheet(){$('#sheet').hidden=true;$('#sheetBox').innerHTML=''}
+let tt=null,undoFn=null;
+function toast(m,undo){$('#toastMsg').textContent=m;undoFn=undo||null;$('#toastAct').hidden=!undo;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('#toast').hidden=true;undoFn=null},3800)}
+$('#toastAct').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('#toast').hidden=true});
+function ask(title,msg,okText,fn){sheet(`<h3>${title}</h3><p style="color:#bdbdc2;margin:0">${msg}</p><div class="acts"><button class="btn g" data-act="closeSheet">取消</button><button class="btn" id="askOk">${okText}</button></div>`);$('#askOk').onclick=()=>{closeSheet();fn()}}
+
+/* 选动作 */
+let pkM='';
+function openPicker(){
+  const idx=exerciseIndex();
+  const recent=Object.keys(idx).sort((a,b)=>idx[b].last.localeCompare(idx[a].last));
+  const all=[...new Set([...recent,...Object.keys(S.custom),...LIB.map(x=>x[0])])];
+  const draw=()=>{const qq=($('#pkQ')||{}).value||'';const list=all.filter(n=>(!qq||n.includes(qq))&&(!pkM||musclesOf(n).includes(pkM)||(pkM==='cardio'&&kindOf(n)==='c')));
+    $('#pkList').innerHTML=(qq&&!all.includes(qq)?`<button data-act="newEx" data-n="${esc(qq)}"><b>＋ 新建动作「${esc(qq)}」</b><span></span></button>`:'')+list.map(n=>`<button data-act="pick" data-n="${esc(n)}"><b>${esc(n)}</b><span>${kindOf(n)==='c'?'有氧/计时':musclesOf(n).map(m=>MG[m]).join('·')}${idx[n]?' · '+ago(idx[n].last):''}</span></button>`).join('')};
+  sheet(`<h3>添加动作</h3><input id="pkQ" placeholder="搜索或输入新动作名" style="width:100%;background:#1e1e22;border:1px solid #33333a;padding:10px;min-height:46px" autocomplete="off">
+  <div class="mchips"><button class="${!pkM?'on':''}" data-act="pkm" data-v="">全部</button>${Object.keys(MG).map(m=>`<button class="${pkM===m?'on':''}" data-act="pkm" data-v="${m}">${MG[m]}</button>`).join('')}<button class="${pkM==='cardio'?'on':''}" data-act="pkm" data-v="cardio">有氧</button></div><div class="pk" id="pkList"></div>`);
+  $('#pkQ').addEventListener('input',draw);draw();openPicker.redraw=draw;
+}
+function newExSheet(name){
+  let sel=new Set(),kind='s';
+  const draw=()=>{$('#nxM').innerHTML=Object.keys(MG).map(m=>`<button class="${sel.has(m)?'on':''}" data-m="${m}">${MG[m]}</button>`).join('');$('#nxK').innerHTML=`<button class="${kind==='s'?'on':''}" data-k="s">力量（重量×次数）</button><button class="${kind==='c'?'on':''}" data-k="c">有氧/计时</button>`};
+  sheet(`<h3>新建动作</h3><label class="fld"><span>名称</span><input id="nxN" value="${esc(name)}"></label><span class="cap">类型</span><div class="mchips" id="nxK"></div><span class="cap">主要练到的肌群（第一个算主肌群）</span><div class="mchips" id="nxM"></div><div class="err" id="nxE"></div><div class="acts"><button class="btn g" data-act="closeSheet">取消</button><button class="btn" id="nxOk">添加</button></div>`);
+  $('#nxM').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;sel.has(m)?sel.delete(m):sel.add(m);draw()};
+  $('#nxK').onclick=e=>{const b=e.target.closest('[data-k]');if(b){kind=b.dataset.k;draw()}};
+  $('#nxOk').onclick=()=>{const n=$('#nxN').value.trim();if(!n){$('#nxE').textContent='写个名字';return}S.custom[n]={kind,m:[...sel]};putProfile();closeSheet();addEx(n)};draw();
+}
+function addEx(n){const w=cur();if(!w)return;w.items.push(newItem(n));if(w.mode==='live')saveSession();closeSheet();render();setTimeout(()=>{const e=document.querySelectorAll('.ex');if(e.length)e[e.length-1].scrollIntoView({block:'center'})},30)}
+
+/* 指标录入 */
+function addMetric(k){
+  const isW=k==='weight',name=isW?'体重':MET[k].n,u=isW?UN():MET[k].u;
+  sheet(`<h3>记录${name}</h3><label class="fld"><span>日期</span><input type="date" id="mD" value="${today()}"></label>
+  ${k==='bp'?`<div class="row2"><label class="fld"><span>收缩压（高压）</span><input id="mV" inputmode="numeric"></label><label class="fld"><span>舒张压（低压）</span><input id="mV2" inputmode="numeric"></label></div>`:
+  `<label class="fld"><span>${name}（${k==='sleep'?'小时，可写 7.5 或 7:30':u}）</span><input id="mV" inputmode="decimal"></label>`}
+  ${isW&&!S.profile.height?`<label class="fld"><span>身高（cm，填一次就能算 BMI）</span><input id="mH" inputmode="decimal"></label>`:''}
+  <div class="err" id="mE"></div><div class="acts"><button class="btn g" data-act="closeSheet">取消</button><button class="btn" id="mOk">保存</button></div>`);
+  $('#mOk').onclick=()=>{
+    const d=$('#mD').value||today();let v;
+    if(k==='bp'){const a=num($('#mV').value),b=num($('#mV2').value);if(!(a>50&&a<260&&b>30&&b<a)){$('#mE').textContent='请填合理的高压和低压';return}v=Math.round(a)+'/'+Math.round(b)}
+    else if(k==='sleep'){const t=$('#mV').value.trim();v=t.includes(':')?num(t.split(':')[0])+num(t.split(':')[1])/60:num(t);if(!(v>0&&v<24)){$('#mE').textContent='请填睡了几小时';return}v=+v.toFixed(2)}
+    else{v=num($('#mV').value);if(!(v>0)){$('#mE').textContent='请填一个数';return}}
+    if(isW){const kg=toKg(v);if(!(kg>=20&&kg<=300)){$('#mE').textContent='体重看起来不对';return}S.weights[d]=+kg.toFixed(2);putWeight(d);
+      const hh=$('#mH')&&num($('#mH').value);if(hh>=80&&hh<=250){S.profile.height=hh;putProfile()}}
+    else{(S.metrics[k]=S.metrics[k]||{})[d]=v;putMetric(k,d)}
+    closeSheet();render();toast(name+'已保存');
+  };
+}
+function editProfile(){
+  const p=S.profile;
+  sheet(`<h3>编辑资料</h3><label class="fld"><span>名字</span><input id="pN" value="${esc(p.name)}"></label>
+  <div class="row2"><label class="fld"><span>身高（cm）</span><input id="pH" inputmode="decimal" value="${p.height||''}"></label><label class="fld"><span>出生年份</span><input id="pB" inputmode="numeric" value="${p.birth||''}" placeholder="如 1998"></label></div>
+  <label class="fld"><span>哪一年开始练</span><input id="pS" inputmode="numeric" value="${p.since||''}" placeholder="如 2023"></label><div class="err" id="pE"></div>
+  <div class="acts"><button class="btn g" data-act="closeSheet">取消</button><button class="btn" id="pOk">保存</button></div>`);
+  $('#pOk').onclick=()=>{const y=new Date().getFullYear(),h=num($('#pH').value),b=num($('#pB').value),s=num($('#pS').value);
+    if(h&&!(h>=80&&h<=250)){$('#pE').textContent='身高单位是厘米';return}if(b&&!(b>1920&&b<=y)){$('#pE').textContent='出生年份不对';return}if(s&&!(s>1950&&s<=y)){$('#pE').textContent='开始年份不对';return}
+    Object.assign(p,{name:$('#pN').value.trim(),height:h||null,birth:b||null,since:s||null});putProfile();closeSheet();render()};
+}
+
+/* ================= 示例数据 ================= */
+function makeDemo(){
+  const o=fixS({profile:{name:'阿杰',height:178,birth:1998,since:2023,unit:'kg',hunit:'cm',rest:90}});
+  const now=new Date(),r25=v=>Math.round(v/2.5)*2.5;let seed=7;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+  const plan={1:[['卧推',60,12,[8,8,6]],['肩推',35,8,[10,8,8]],['绳索下压',20,6,[12,12,10]],['侧平举',8,2,[15,15,12]]],
+    2:[['引体向上',0,0,[8,7,6]],['杠铃划船',50,10,[10,10,8]],['杠铃弯举',25,5,[10,10,8]],['面拉',15,3,[15,15]]],
+    4:[['深蹲',80,15,[5,5,5,5]],['罗马尼亚硬拉',70,15,[8,8,8]],['腿举',120,30,[12,12,10]],['提踵',40,10,[15,15]]],
+    6:[['硬拉',100,20,[5,5,3]],['臀推',60,20,[10,10,10]],['髋外展',40,10,[15,15]],['卷腹',0,0,[20,20]]]};
+  for(let i=56;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),k=ymd(d),w=d.getDay(),p=(56-i)/56;
+    if(i===0){o.weights[k]=70.7;o.workouts[k]={date:k,title:'',note:'',items:plan[4].map(([n,b,g,reps])=>({id:uid(),name:n,kind:'s',sets:reps.map(r=>({w:r25(b+g),r}))}))};continue}
+    if(plan[w]&&rnd()>.12){o.workouts[k]={date:k,title:'',note:'',items:plan[w].map(([n,b,g,reps])=>({id:uid(),name:n,kind:'s',sets:reps.map(r=>({w:b?r25(b+g*p):0,r:b?r:r+Math.round(3*p)}))}))}}
+    if(w===3&&rnd()>.3)o.workouts[k]={date:k,title:'',note:'',items:[{id:uid(),name:'跑步',kind:'c',min:25+Math.round(12*p),km:+(4+2*p).toFixed(1)}]};
+    if(rnd()>.45)o.weights[k]=+(72.8-2.1*p+(rnd()-.5)*.8).toFixed(1);
+    const M=(m,v)=>((o.metrics[m]=o.metrics[m]||{})[k]=v);
+    M('steps',Math.round(5200+rnd()*6500));M('sleep',+(6.2+rnd()*2).toFixed(2));if(rnd()>.4)M('hr',Math.round(60+rnd()*5-3*p));
+    if(i%7===0){M('bodyfat',+(18.6-1.4*p+(rnd()-.5)*.4).toFixed(1));M('bp',Math.round(118+rnd()*12)+'/'+Math.round(74+rnd()*8))}
+    if(rnd()>.6)M('dist',+(2+rnd()*5).toFixed(2));
+    if(i%14===0){M('waist',+(82-2*p).toFixed(1));M('chest',+(97+1.5*p).toFixed(1));M('arm',+(34+.8*p).toFixed(1));M('thigh',+(56+.6*p).toFixed(1));M('hip',+(95-.5*p).toFixed(1))}
+  }
+  o.routines=[{name:'推（胸肩三头）',items:plan[1].map(x=>({name:x[0]}))},{name:'腿部训练',items:plan[4].map(x=>({name:x[0]}))}];
+  return o;
+}
+
+/* ================= 可选同步（先存本机，开了才上传） ================= */
+let busy=false,again=false,tm=null,syncLine='',confirmClear=false;
+const syncOn=()=>{const c=CFG();return !demo&&c.on&&c.url&&c.key};
+function setSync(t){syncLine=t;const e=$('#syncMsg');if(e)e.textContent=t}
+function schedule(){if(!syncOn()||CFG().mode==='read')return;clearTimeout(tm);tm=setTimeout(syncNow,1500)}
+async function api(path,opt){const c=CFG(),ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),12000);
+  try{const r=await fetch(c.url.replace(/\/+$/,'')+path,Object.assign({signal:ctl.signal},opt,{headers:{'content-type':'application/json','x-key':c.key,'x-role':c.mode==='read'?'read':'write'}}));
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('服务器返回 '+r.status));return j}
+  catch(e){throw new Error(e.name==='AbortError'?'连接超时':e.message==='Failed to fetch'?'连不上这个地址':e.message)}finally{clearTimeout(to)}}
+function pack(k){if(k==='p')return {profile:S.profile,routines:S.routines,custom:S.custom};const t=k[0],d=k.slice(k.lastIndexOf(':')+1);
+  if(t==='d')return clone(S.workouts[d]);if(t==='b')return {kg:S.weights[d]};const m=k.split(':')[1];return {v:S.metrics[m]&&S.metrics[m][d]}}
+function applyRec(k,r){
+  if(k==='p'){if(r.del||!r.data)return;if(r.data.profile){const keep={unit:S.profile.unit,hunit:S.profile.hunit};S.profile=Object.assign(defProfile(),r.data.profile,CFG().mode==='read'?keep:{});S.routines=r.data.routines||[];S.custom=r.data.custom||{}}else if(r.data.height)S.profile.height=+r.data.height;return}
+  const t=k[0],d=k.slice(k.lastIndexOf(':')+1);
+  if(t==='d'){if(r.del||!r.data)delete S.workouts[d];else S.workouts[d]=r.data}
+  else if(t==='b'){if(r.del||!r.data)delete S.weights[d];else S.weights[d]=+r.data.kg}
+  else if(t==='m'){const m=k.split(':')[1];S.metrics[m]=S.metrics[m]||{};if(r.del||!r.data||r.data.v==null)delete S.metrics[m][d];else S.metrics[m][d]=r.data.v}
+}
+async function syncNow(){
+  if(!syncOn())return;if(busy){again=true;return}busy=true;setSync('同步中…');const c=S.cfg;
+  try{const r=await api('/sync?since='+(c.since||0));let changed=false;
+    for(const k in r.recs){const rem=r.recs[k],loc=S.recs[k];if(!loc||rem.ts>loc.ts){applyRec(k,rem);S.recs[k]={ts:rem.ts,del:!!rem.del};c.pushed[k]=rem.ts;changed=true}}
+    if(c.mode!=='read'){const out={};for(const k in S.recs){const v=S.recs[k];if(c.pushed[k]!==v.ts)out[k]={ts:v.ts,del:v.del,data:v.del?null:pack(k)}}
+      if(Object.keys(out).length){await api('/sync',{method:'PUT',body:JSON.stringify({recs:out,readKey:c.readKey})});for(const k in out)c.pushed[k]=out[k].ts}}
+    c.since=r.cursor||c.since;saveLocal();setSync((c.mode==='read'?'已更新他的记录 ':'已同步 ')+hm());if(changed)render();
+  }catch(e){setSync(e.message+(/密钥/.test(e.message)?'。请检查密钥。':'。数据仍保存在本机，之后会自动重试。'))}
+  finally{busy=false;if(again){again=false;schedule()}}
+}
+const rand=()=>{const a=new Uint8Array(15);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('')};
+function grab(){const c=CFG();if(c.on)return;const u=$('#sUrl'),k=$('#sKey');if(u)c.url=u.value.trim();if(k)c.key=k.value.trim()}
+
+/* ================= 休息计时 ================= */
+let beeped=true;
+function beep(){try{const A=window.AudioContext||window.webkitAudioContext;const a=new A(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime);o.start();o.stop(a.currentTime+.35)}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+setInterval(()=>{
+  if(LW){const t=clock((Date.now()-LW.start)/1000);const a=$('#wClock');if(a)a.textContent=t;const b=$('#homeClock');if(b)b.textContent=t;
+    const r=$('#wRest');if(r){const left=(LW.restEnd-Date.now())/1000;r.textContent=left>0?clock(left):'--:--'}
+    if(LW.restEnd&&Date.now()>=LW.restEnd&&!beeped){beeped=true;beep();toast('休息结束，开始下一组')}}
+},500);
+function startRest(){if(!LW)return;LW.restEnd=Date.now()+S.profile.rest*1000;beeped=false;saveSession()}
+
+/* ================= 操作 ================= */
+const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const isIOS=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent);
+const A={
+  install:()=>sheet(`<h3>安装到手机</h3>
+  <p style="margin:0 0 6px;font-weight:700">${isIOS()?'iPhone（你正在用）':'iPhone'}</p>
+  <p style="margin:0 0 14px;color:var(--mute);line-height:1.7">用 Safari 打开这个网址 → 点底部中间的"分享"按钮 → 选"添加到主屏幕" → 点"添加"。桌面上会出现图标，点开就是全屏 App，断网也能用。</p>
+  <p style="margin:0 0 6px;font-weight:700">${isIOS()?'安卓':'安卓（推荐下载安装包）'}</p>
+  <p style="margin:0 0 10px;color:var(--mute);line-height:1.7">点下面的按钮下载安装包，下载完点开安装。第一次装时手机会提示"未知来源"，在提示里允许一次就行。</p>
+  <a class="btn" href="dragonbro.apk" download style="display:block;text-align:center;text-decoration:none;color:#fff">下载安卓安装包</a>
+  <p style="margin:14px 0 6px;font-weight:700">iPhone 安装包（进阶，可选）</p>
+  <p style="margin:0 0 10px;color:var(--mute);line-height:1.7">也可以下载 iPhone 安装包，在电脑上用 Sideloadly 配自己的 Apple ID 装进手机。免费 Apple ID 装的 App 每 7 天要接电脑重签一次，重签前先备份数据。没有特别需要，用上面"添加到主屏幕"就够了。</p>
+  <a class="btn g" href="dragonbro-unsigned.ipa" download style="display:block;text-align:center;text-decoration:none">下载 iPhone 安装包（.ipa）</a>
+  <p class="note" style="padding:10px 0 0">注意：网页里的记录和 App 里的记录是分开存的。从网页换到 App，先在"我的 → 备份与恢复"里复制数据，再到 App 里导入。</p>
+  <div class="acts"><button class="btn g" data-act="closeSheet">知道了</button></div>`),
+  tab:t=>{if(t.dataset.v==='train'&&viewer())return;R={tab:t.dataset.v,page:null};stack.length=0;EW=null;render();scrollTo(0,0)},
+  back,closeSheet,
+  startBlank:()=>startSession([],''),
+  repeat:t=>{const d=S.workouts[t.dataset.d];startSession(d.items.map(i=>newItem(i.name)),d.title||'')},
+  startR:t=>{const r=S.routines[+t.dataset.i];startSession(r.items.map(i=>newItem(i.name)),r.name)},
+  delR:t=>{const i=+t.dataset.i,r=S.routines[i];S.routines.splice(i,1);putProfile();render();toast('已删除计划',()=>{S.routines.splice(i,0,r);putProfile();render()})},
+  editDay:t=>{const d=t.dataset.d,day=S.workouts[d];EW={mode:'edit',date:d,title:day&&day.title||'',items:day?clone(day.items).map(it=>{if(it.kind!=='c')it.sets=it.sets.map(s=>Object.assign(s,{done:true}));return it}):[]};go({type:'edit'})},
+  rename:()=>{const w=cur();if(w.mode!=='live')return;sheet(`<h3>训练名称</h3><label class="fld"><span>留空就按练的部位自动起名</span><input id="rnN" value="${esc(w.title)}" placeholder="${esc(autoTitle(w.items))}"></label><div class="acts"><button class="btn g" data-act="closeSheet">取消</button><button class="btn" id="rnOk">好</button></div>`);$('#rnOk').onclick=()=>{w.title=$('#rnN').value.trim();saveSession();closeSheet();render()}},
+  wMenu:()=>{const w=cur();sheet(`<h3>${w.mode==='live'?'这次训练':'这一天'}</h3><div class="pk">${w.mode==='live'?'<button data-act="saveR"><b>存成训练计划</b><span>下次一键开始</span></button>':''}<button data-act="picker"><b>添加动作</b><span></span></button>${w.mode==='live'?'<button data-act="discard"><b style="color:var(--pink)">放弃这次训练</b><span></span></button>':''}</div>`)},
+  saveR:()=>{const w=cur();if(!w.items.length){toast('先加几个动作');return}closeSheet();sheet(`<h3>存成计划</h3><label class="fld"><span>计划名称</span><input id="rN" value="${esc(w.title||autoTitle(w.items))}"></label><div class="acts"><button class="btn g" data-act="closeSheet">取消</button><button class="btn" id="rOk">保存</button></div>`);$('#rOk').onclick=()=>{S.routines.push({name:$('#rN').value.trim()||autoTitle(w.items),items:w.items.map(i=>({name:i.name}))});putProfile();closeSheet();toast('已存成计划，在「训练」页可以直接开始')}},
+  picker:()=>{closeSheet();openPicker()},
+  pkm:t=>{pkM=t.dataset.v;document.querySelectorAll('.mchips [data-act=pkm]').forEach(b=>b.classList.toggle('on',b.dataset.v===pkM));openPicker.redraw&&openPicker.redraw()},
+  pick:t=>addEx(t.dataset.n),
+  newEx:t=>newExSheet(t.dataset.n),
+  exMenu:t=>{const i=+t.dataset.i,w=cur(),it=w.items[i];sheet(`<h3>${esc(it.name)}</h3><div class="pk">${i>0?`<button data-act="exUp" data-i="${i}"><b>上移</b><span></span></button>`:''}${it.kind!=='c'&&it.sets.length>1?`<button data-act="delLast" data-i="${i}"><b>删掉最后一组</b><span></span></button>`:''}<button data-act="exGo" data-n="${esc(it.name)}"><b>看这个动作的进步曲线</b><span></span></button><button data-act="exDel" data-i="${i}"><b style="color:var(--pink)">移除这个动作</b><span></span></button></div>`)},
+  exUp:t=>{const w=cur(),i=+t.dataset.i;[w.items[i-1],w.items[i]]=[w.items[i],w.items[i-1]];w.mode==='live'&&saveSession();closeSheet();render()},
+  delLast:t=>{const w=cur();w.items[+t.dataset.i].sets.pop();w.mode==='live'&&saveSession();closeSheet();render()},
+  exDel:t=>{const w=cur(),i=+t.dataset.i,it=w.items.splice(i,1)[0];w.mode==='live'&&saveSession();closeSheet();render();toast('已移除 '+it.name,()=>{w.items.splice(i,0,it);w.mode==='live'&&saveSession();render()})},
+  exGo:t=>{closeSheet();EXM='w';go({type:'ex',name:t.dataset.n})},
+  addSet:t=>{const w=cur(),it=w.items[+t.dataset.i];const l=it.sets[it.sets.length-1]||{w:'',r:''};it.sets.push({w:l.w,r:l.r,done:false});w.mode==='live'&&saveSession();render()},
+  delSet:t=>{const w=cur(),it=w.items[+t.dataset.i];it.sets.splice(+t.dataset.j,1);if(!it.sets.length)it.sets.push({w:'',r:'',done:true});render()},
+  doneS:t=>{const it=LW.items[+t.dataset.i],s=it.sets[+t.dataset.j];if(!s.done&&!(num(s.r)>0)){toast('先填次数');return}s.done=!s.done;if(s.done)startRest();saveSession();render()},
+  doneC:t=>{const it=LW.items[+t.dataset.i];if(!it.done&&!(num(it.min)||num(it.km))){toast('先填时长或距离');return}it.done=!it.done;saveSession();render()},
+  rest30:()=>{if(!LW)return;LW.restEnd=Math.max(Date.now(),LW.restEnd||0)+30000;beeped=false;saveSession();render()},
+  restSkip:()=>{if(!LW)return;LW.restEnd=0;beeped=true;saveSession();render()},
+  finish:()=>{
+    const anyDone=LW.items.some(it=>it.kind==='c'?it.done:it.sets.some(s=>s.done));const items=cleanItems(LW,anyDone);
+    if(!items.length){toast('还没有可以保存的组，先填次数再打勾');return}
+    const d=LW.date,day=S.workouts[d]||{date:d,items:[],note:''};
+    items.forEach(it=>{const ex=day.items.find(x=>x.name===it.name&&x.kind===it.kind&&it.kind==='s');if(ex)ex.sets=ex.sets.concat(it.sets);else day.items.push(it)});
+    day.title=day.title||LW.title;day.dur=(day.dur||0)+Math.round((Date.now()-LW.start)/1000);S.workouts[d]=day;putDay(d);
+    const n=items.reduce((a,it)=>a+(it.sets?it.sets.length:1),0);clearSession();R={tab:'home',page:null};render();scrollTo(0,0);toast(`训练已保存：${items.length} 个动作，${n} 组`)},
+  discard:()=>{closeSheet();ask('放弃这次训练？','这次填的内容都不会保存。','放弃',()=>{clearSession();R={tab:'train',page:null};render()})},
+  saveEdit:()=>{const items=cleanItems(EW,false),d=EW.date;const day=S.workouts[d]||{date:d,items:[],note:''};day.items=items;S.workouts[d]=day;putDay(d);EW=null;toast('已保存 '+nice(d));back()},
+  delDay:()=>ask('删除这一天？',nice(EW.date)+' 的全部训练都会删掉。','删除',()=>{const d=EW.date,old=S.workouts[d];delete S.workouts[d];putDay(d);EW=null;back();toast('已删除',()=>{S.workouts[d]=old;putDay(d);render()})}),
+  hist:()=>go({type:'hist'}),
+  exd:t=>go({type:'ex',name:t.dataset.n}),
+  exr:t=>{EXR=t.dataset.v;render()},exm:t=>{EXM=t.dataset.v;render()},
+  exOpt:()=>sheet(`<h3>说明</h3><p style="color:#bdbdc2;margin:0;line-height:1.7">日/周/月/年：按天、按周、按月、按年合并。<br>最大重量：当次最重的一组。<br>最多次数：当次做得最多的一组。<br>最大单次：按 重量×(1+次数÷30) 估算的一次能举起的最大重量。<br>训练量：重量×次数 的总和。<br>白色虚线是整体趋势。</p><div class="acts"><button class="btn" data-act="closeSheet">知道了</button></div>`),
+  calM:t=>{calM=new Date(calM.getFullYear(),calM.getMonth()+ +t.dataset.v,1);render()},
+  calDay:t=>{calSel=t.dataset.d;render()},
+  calPick:t=>{calSel=t.dataset.d;calM=parse(calSel);render();scrollTo(0,0)},
+  body:()=>go({type:'body'}),
+  br:t=>{BR=t.dataset.v;render()},
+  metric:t=>go({type:'metric',k:t.dataset.k}),
+  addM:(t,e)=>{e.stopPropagation();addMetric(t.dataset.k)},
+  fab:()=>sheet(`<h3>记录什么？</h3><div class="pk">${[['weight','体重']].concat(Object.keys(MET).map(k=>[k,MET[k].n])).map(([k,n])=>`<button data-act="addM" data-k="${k}"><b>${n}</b><span>›</span></button>`).join('')}</div>`),
+  delM:(t,e)=>{e.stopPropagation();const k=t.dataset.k,d=t.dataset.d;let old;if(k==='weight'){old=S.weights[d];delete S.weights[d];putWeight(d)}else{old=S.metrics[k][d];delete S.metrics[k][d];putMetric(k,d)}render();
+    toast('已删除',()=>{if(k==='weight'){S.weights[d]=old;putWeight(d)}else{S.metrics[k][d]=old;putMetric(k,d)}render()})},
+  editP:editProfile,
+  unit:t=>{S.profile.unit=t.dataset.v;putProfile();render()},hunit:t=>{S.profile.hunit=t.dataset.v;putProfile();render()},
+  restDef:t=>{S.profile.rest=+t.dataset.v;putProfile();render()},
+  page:t=>go({type:t.dataset.v}),
+  demoOn:()=>{if(LW&&!LW.demo){toast('先结束正在进行的训练');return}real=S;S=makeDemo();demo=true;R={tab:'home',page:null};stack.length=0;render();scrollTo(0,0)},
+  demoOff:()=>{if(LW&&LW.demo)LW=null;S=real;real=null;demo=false;loadSession();R={tab:'home',page:null};stack.length=0;render();scrollTo(0,0)},
+  role:t=>{if(CFG().on)return;grab();CFG().mode=t.dataset.v;confirmClear=false;saveLocal();render()},
+  genKey:()=>{if(CFG().on)return;grab();const c=CFG();c.key=rand()+rand();c.readKey=rand()+rand();saveLocal();render()},
+  copyRead:()=>{const c=CFG(),txt='服务器地址：'+c.url+'\n只读密钥：'+c.readKey;try{navigator.clipboard.writeText(txt).then(()=>toast('已复制，发给对方就行'),()=>toast('没能自动复制，请手动抄下来'))}catch(x){toast('没能自动复制，请手动抄下来')}},
+  syncOn:()=>{if(demo){toast('示例模式下不能开同步');return}grab();const c=CFG();
+    if(!/^https?:\/\//.test(c.url)){setSync('服务器地址要以 http:// 或 https:// 开头');return}if(c.key.length<16){setSync('密钥至少 16 位');return}
+    if(c.mode==='write'){if(!c.readKey)c.readKey=rand()+rand()}
+    else if(Object.keys(S.workouts).length||Object.keys(S.weights).length){if(!confirmClear){confirmClear=true;setSync('这部手机上已有记录，查看模式会先清空它们。确定的话，再点一次"开启同步"。');return}
+      S.workouts={};S.weights={};S.metrics={};S.recs={}}
+    confirmClear=false;c.on=true;c.pushed={};c.since=0;saveLocal();render();syncNow()},
+  syncOff:()=>{CFG().on=false;saveLocal();setSync('已关闭同步，记录仍保存在这部手机上。');render()},
+  syncNow:()=>syncNow(),
+  exp:()=>{const b=demo?null:S;if(!b){toast('示例数据不能导出');return}const t=JSON.stringify({v:3,workouts:b.workouts,weights:b.weights,metrics:b.metrics,profile:b.profile,routines:b.routines,custom:b.custom});$('#io').value=t;
+    try{navigator.clipboard.writeText(t).then(()=>toast('已复制，可以粘贴到备忘录保存'),()=>toast('没能自动复制，请手动全选下面的文字'))}catch(x){toast('没能自动复制，请手动全选下面的文字')}},
+  imp:()=>{let o;try{o=JSON.parse($('#io').value)}catch(x){toast('这段文字不是备份数据');return}if(!o||typeof o!=='object'||!o.workouts){toast('这段文字不是备份数据');return}
+    let n=0;const okd=k=>/^\d{4}-\d\d-\d\d$/.test(k);
+    Object.keys(o.workouts).forEach(k=>{const d=o.workouts[k];if(okd(k)&&d&&Array.isArray(d.items)){S.workouts[k]={date:k,items:d.items,note:d.note||'',title:d.title||''};putDay(k);n++}});
+    Object.keys(o.weights||{}).forEach(k=>{const v=+o.weights[k];if(okd(k)&&v>0){S.weights[k]=v;putWeight(k)}});
+    Object.keys(o.metrics||{}).forEach(m=>{if(!/^[a-z]+$/.test(m))return;Object.keys(o.metrics[m]||{}).forEach(k=>{if(okd(k)){(S.metrics[m]=S.metrics[m]||{})[k]=o.metrics[m][k];putMetric(m,k)}})});
+    if(o.profile)S.profile=Object.assign(defProfile(),o.profile);else if(o.height)S.profile.height=+o.height;
+    if(Array.isArray(o.routines))S.routines=o.routines;if(o.custom)S.custom=o.custom;putProfile();render();toast('已导入 '+n+' 天的训练')},
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(f){e.preventDefault();f(t,e)}});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='anaQ'){q=t.value.trim();document.querySelectorAll('.fxl .li').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q)});return}
+  if(t.dataset.f==null)return;const w=cur();if(!w)return;const it=w.items[+t.dataset.i];if(!it)return;
+  if(t.dataset.f==='min'||t.dataset.f==='km'){it[t.dataset.f]=t.value}
+  else{const s=it.sets[+t.dataset.j];if(t.dataset.f==='w')s.w=t.value.trim()===''?'':toKg(num(t.value));else s.r=t.value.trim()===''?'':num(t.value)}
+  if(w.mode==='live')saveSession();updVol();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+
+/* ================= 启动 ================= */
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}catch(e){}
+loadLocal();loadSession();
+if(viewer())R.tab='home';else if(LW)R.tab='train';
+render();
+if(syncOn())syncNow();
+setInterval(()=>{if(syncOn()&&!document.hidden)syncNow()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+window.addEventListener('online',syncNow);
+/* 安卓返回键：先关面板、再回上一页、再回首页，最后才退出 */
+try{const CA=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+  if(CA&&isNative())CA.addListener('backButton',()=>{if(!$('#sheet').hidden){closeSheet();return}if(R.page){back();return}if(R.tab!=='home'){A.tab({dataset:{v:'home'}});return}CA.exitApp()})}catch(e){}
+}
+
+</script>
+</body>
+</html>
