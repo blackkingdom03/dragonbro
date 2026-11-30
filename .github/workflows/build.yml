@@ -27,7 +27,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
       - name: 使用云端机器预装的安卓开发工具
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
