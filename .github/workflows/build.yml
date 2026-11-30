@@ -27,7 +27,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      - name: 使用云端机器预装的安卓开发工具
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SM" --licenses > /dev/null || true
       - name: 安装依赖
         run: npm install
       - name: 生成安卓工程和图标
