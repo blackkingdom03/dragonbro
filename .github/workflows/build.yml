@@ -27,6 +27,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - name: 使用云端机器预装的安卓开发工具
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
@@ -40,7 +41,12 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          # 下载依赖偶尔会被 Maven 中央仓库限流（429），失败就等一会儿重试，最多 3 次
+          for i in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            echo "第 $i 次失败，60 秒后重试"; sleep 60
+          done
           cp app/build/outputs/apk/debug/app-debug.apk ../dragonbro.apk
       - uses: actions/upload-artifact@v4
         with:
