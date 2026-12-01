@@ -362,6 +362,22 @@ nav#tabs button{color:#9b9ba0}nav#tabs button.on{color:var(--ink);font-weight:80
 .btn{background:var(--green)}.btn.g{background:#fff}
 .toast{background:var(--ink)}
 input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(--violet)}
+/* v6：加重建议、备份提醒 */
+.ex .up{margin:0 14px 10px;padding:8px 8px 8px 12px;border-radius:12px;background:rgba(37,198,138,.1);display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.45;color:var(--ink)}
+.ex .up span{flex:1}.ex .up b{color:#139b69}
+.ex .up button{border:0;background:var(--green);color:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;white-space:nowrap;min-height:34px}
+.bak{margin:4px 16px 14px;padding:14px 16px;border-radius:16px;background:#fff7e8;border:1px solid #ffe1a8}
+.bak b{font-size:15px}.bak p{margin:6px 0 0;font-size:13px;line-height:1.6;color:#6b5a3a}
+.bak .acts{justify-content:flex-start;margin-top:10px}.bak .btn{min-height:40px;padding:8px 16px;font-size:14px}
+/* 电脑上打开：按手机屏幕宽度居中显示，两边留出浅色背景 */
+@media (min-width:700px){
+  html{background:linear-gradient(135deg,#ebe7fb 0%,#f4f4f4 55%,#e6f7ef 100%);min-height:100%}
+  body{background:transparent}
+  #app{max-width:420px;background:var(--bg);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 24px 64px rgba(70,50,140,.14)}
+  nav#tabs{left:50%;right:auto;width:420px;transform:translateX(-50%)}
+  .sheet-box{max-width:420px}
+  .fab{right:calc(50% - 194px)}
+}
 </style>
 </head>
 <body>
@@ -475,13 +491,23 @@ function summary(it){
   if(s.every(x=>+x.w===+s[0].w))return (+s[0].w?W1(s[0].w)+UN():'自重')+' × '+s.map(x=>fmt(x.r,0)).join('/');
   return s.map(one).join('，');
 }
+/* 加重建议：上次在最大重量上做了至少 2 组、每组次数都没掉，说明还有余力，这次就该加重（自重动作改成每组多做 1 次） */
+const LEGS=['quads','hamstrings','glutes'];
+function stepOf(name){if(isLb())return toKg(5);const m=musclesOf(name);return LEGS.includes(m[0])&&!/哑铃|单腿|保加利亚|弓步/.test(name)?5:2.5}
+function nextStep(name,before){
+  const l=lastOf(name,before);if(!l||l.it.kind==='c')return null;
+  const s=(l.it.sets||[]).filter(x=>+x.r>0);if(s.length<2)return null;
+  const W=Math.max(...s.map(x=>+x.w||0)),top=s.filter(x=>(+x.w||0)===W),r0=+top[0].r;
+  if(top.length<2||!top.every(x=>+x.r>=r0))return null;
+  return W>0?{w:W,to:W+stepOf(name),n:top.length,r:r0}:{w:0,n:top.length,r:r0,toR:r0+1};
+}
 function bestSet(it){if(it.kind==='c')return null;let b=null;(it.sets||[]).forEach(s=>{if(!b||+s.w>+b.w||(+s.w===+b.w&&+s.r>+b.r))b=s});return b}
 
 /* ================= 训练会话 ================= */
 let LW=null,EW=null;   // LW：正在进行的训练；EW：正在修改的某一天
 function loadSession(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&Array.isArray(s.items))LW=s}catch(e){}}
 function saveSession(){if(!LW||demo||LW.demo)return;try{localStorage.setItem(SKEY,JSON.stringify(LW))}catch(e){}}
-function clearSession(){LW=null;try{localStorage.removeItem(SKEY)}catch(e){}}
+function clearSession(){LW=null;try{localStorage.removeItem(SKEY)}catch(e){}try{restNotify()}catch(e){}}
 function newItem(name){
   const kind=kindOf(name),last=lastOf(name);
   const it={id:uid(),name,kind};
@@ -489,7 +515,7 @@ function newItem(name){
   else it.sets=last&&last.it.sets&&last.it.sets.length?last.it.sets.map(s=>({w:+s.w||0,r:+s.r||'',done:false})):[{w:'',r:'',done:false}];
   return it;
 }
-function startSession(items,title){LW={mode:'live',date:today(),start:Date.now(),title:title||'',items:items||[],restEnd:0,demo:demo};saveSession();R={tab:'train',page:null};render()}
+function startSession(items,title){LW={mode:'live',date:today(),start:Date.now(),title:title||'',items:items||[],restEnd:0,demo:demo};saveSession();try{lnInit()}catch(e){}R={tab:'train',page:null};render()}
 
 /* ================= 人体肌肉图 ================= */
 const mir=p=>p.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g,(_,x,y)=>(200-+x)+','+y);
@@ -577,7 +603,7 @@ function vHome(){
   const Lm=muscleLoad(items),ms=Object.keys(Lm).sort((a,b)=>Lm[b]-Lm[a]);
   const vol=items.reduce((a,it)=>a+itemVol(it),0),mx=ms.length?Lm[ms[0]]:1;
   const live=LW?`<button class="cta" data-act="tab" data-v="train">继续训练　<span class="num" id="homeClock">${clock((Date.now()-LW.start)/1000)}</span></button>`:`<button class="cta edit-only" data-act="startBlank">开始训练</button>`;
-  return `${demoBar()}<div class="hero"><div class="d">${nice(t)}</div><h2>${st?`连续 ${st} 天<em>保持中。</em>`:`今天<em>开练吧。</em>`}</h2></div>
+  return `${demoBar()}<div class="hero"><div class="d">${nice(t)}</div><h2>${st?`连续 ${st} 天<em>保持中。</em>`:`今天<em>开练吧。</em>`}</h2></div>${bakCard()}
   <div class="sec" style="display:flex;justify-content:space-between">本周活动<span class="muted">本周 ${cnt} 天</span></div><div class="wk">${wk}</div>
   <div class="sec">${esc(label)}</div>
   ${items.length?`<div class="map">${bodyMap(ms)}</div>
@@ -601,6 +627,13 @@ function vTrainHome(){
   <div class="sec">最近训练</div>
   <div class="list">${ks.slice(-5).reverse().map(k=>`<button class="li" data-act="editDay" data-d="${k}"><div class="n"><b>${esc(S.workouts[k].title||autoTitle(S.workouts[k].items))}</b><span>${nice(k)} · ${S.workouts[k].items.map(i=>esc(i.name)).join('、')}</span></div><span class="chev">›</span></button>`).join('')||'<div class="empty">还没有记录</div>'}</div>`;
 }
+function upHint(it,i){
+  const ns=nextStep(it.name,null);if(!ns||it.sets.some(s=>s.done))return '';
+  if(ns.w>0){if(Math.max(0,...it.sets.map(s=>+s.w||0))>=ns.to-0.01)return '';
+    return `<div class="up"><span>上次 ${ns.n} 组都做满了 ${ns.r} 次，这次可以加到 <b>${W1(ns.to)}${UN()}</b></span><button data-act="useUp" data-i="${i}">用这个重量</button></div>`}
+  if(it.sets.some(s=>+s.w>0)||it.sets.every(s=>+s.r>=ns.toR))return '';
+  return `<div class="up"><span>上次 ${ns.n} 组都做满了 ${ns.r} 次，这次每组试试 <b>${ns.toR} 次</b></span><button data-act="useUp" data-i="${i}">每组 +1 次</button></div>`;
+}
 function cur(){return R.page&&R.page.type==='edit'?EW:LW}
 function vWorkout(w){
   const live=w.mode==='live';const best={};
@@ -613,7 +646,7 @@ function vWorkout(w){
   h+=live?`<div><div class="cap">休息</div><div class="v num rest" id="wRest">${rest?clock((w.restEnd-Date.now())/1000):'--:--'}</div></div><div class="btns"><button class="sq" data-act="rest30">+30</button><button class="sq p" data-act="restSkip">跳过</button></div></div>`:`<div></div><div></div></div>`;
   w.items.forEach((it,i)=>{
     const ms=it.muscles||musclesOf(it.name),last=lastOf(it.name,live?null:w.date);
-    h+=`<div class="ex"><div class="h"><div class="n">${esc(it.name)}</div>${ms[0]?`<span class="tag">${MG[ms[0]]}</span>`:''}<button class="sq" data-act="exMenu" data-i="${i}" aria-label="动作选项">⋯</button></div>${last?`<div class="last">上次 ${md(last.date)}：${esc(summary(last.it))}</div>`:''}`;
+    h+=`<div class="ex"><div class="h"><div class="n">${esc(it.name)}</div>${ms[0]?`<span class="tag">${MG[ms[0]]}</span>`:''}<button class="sq" data-act="exMenu" data-i="${i}" aria-label="动作选项">⋯</button></div>${last?`<div class="last">上次 ${md(last.date)}：${esc(summary(last.it))}</div>`:''}${live&&it.kind!=='c'?upHint(it,i):''}`;
     if(it.kind==='c'){h+=`<div class="cardio"><div><label>时长（分钟）</label><input inputmode="decimal" data-i="${i}" data-f="min" value="${esc(it.min)}"></div><div><label>距离（公里）</label><input inputmode="decimal" data-i="${i}" data-f="km" value="${esc(it.km)}"></div>${live?`<button class="ck${it.done?' on':''}" data-act="doneC" data-i="${i}" aria-label="完成">${CKS}</button>`:'<span></span>'}</div></div>`;return}
     h+=`<div class="st hd"><span>组</span><span>重量</span><span>次数</span><span></span><span>${live?'完成':'删'}</span></div>`;
     it.sets.forEach((s,j)=>{const isPr=(live?s.done:1)&&((+s.w>0&&+s.w>best[it.name].w)||(!+s.w&&+s.r>best[it.name].r&&best[it.name].w===0));
@@ -762,7 +795,7 @@ function vMe(){
   <div class="grp"><div class="gt">身体与数据</div>
   <button class="pr2" data-act="body">身体数据与围度<span class="chev">›</span></button>
   <button class="pr2" data-act="page" data-v="sync">云同步（可选）<span class="muted">${!c.on?'未开启':c.mode==='read'?'只读查看中':'已开启'} ›</span></button>
-  <button class="pr2 edit-only" data-act="page" data-v="backup">备份与恢复<span class="chev">›</span></button>
+  <button class="pr2 edit-only" data-act="page" data-v="backup">备份与恢复<span class="muted" style="margin-left:auto;margin-right:6px;font-size:13px">${bakInfo()==='从没备份过'?'从没备份过':'上次 '+bakInfo()}</span><span class="chev">›</span></button>
   ${isNative()?'':'<button class="pr2" data-act="install">安装到手机<span class="muted">安卓 / iPhone ›</span></button>'}
   <button class="pr2 edit-only" data-act="${demo?'demoOff':'demoOn'}">${demo?'退出示例数据':'载入示例数据（看效果用）'}<span class="chev">›</span></button></div>
   <p class="note">所有记录默认只存在这部手机上，不需要账号，断网也能用。</p>`;
@@ -780,8 +813,12 @@ function vSync(){
 }
 function vBackup(){
   return `<div class="top"><button class="back" data-act="back" aria-label="返回">←</button><h1>备份与恢复</h1></div>
-  <p class="note">点"复制全部数据"，会把所有记录变成一段文字放进剪贴板，粘贴到备忘录或发给自己就算备份。恢复时把那段文字粘贴到下面，点"导入"。</p>
-  <div class="acts pad" style="justify-content:flex-start"><button class="btn" data-act="exp">复制全部数据</button><button class="btn g" data-act="imp">从下面导入</button></div>
+  <p class="note">记录只存在这部手机上。点"导出备份文件"，把文件发到微信「文件传输助手」或存进手机文件夹，就算备份好了。换手机或重装后，点"从文件导入"选中那个文件，记录就回来了。上次备份：${bakInfo()}。</p>
+  <div class="acts pad" style="justify-content:flex-start"><button class="btn" data-act="bakFile">导出备份文件</button><button class="btn g" data-act="impFile">从文件导入</button></div>
+  <input type="file" id="impFile" hidden>
+  <div class="sec">也可以用文字备份</div>
+  <p class="note">点"复制成文字"，所有记录会变成一段文字放进剪贴板，粘贴到备忘录就行。恢复时把文字粘贴到下面，点"导入文字"。</p>
+  <div class="acts pad" style="justify-content:flex-start"><button class="btn g" data-act="exp">复制成文字</button><button class="btn g" data-act="imp">导入文字</button></div>
   <textarea class="io" id="io" placeholder="在这里粘贴备份文字" aria-label="备份数据"></textarea>`;
 }
 
@@ -931,9 +968,28 @@ function beep(){try{const A=window.AudioContext||window.webkitAudioContext;const
 setInterval(()=>{
   if(LW){const t=clock((Date.now()-LW.start)/1000);const a=$('#wClock');if(a)a.textContent=t;const b=$('#homeClock');if(b)b.textContent=t;
     const r=$('#wRest');if(r){const left=(LW.restEnd-Date.now())/1000;r.textContent=left>0?clock(left):'--:--'}
-    if(LW.restEnd&&Date.now()>=LW.restEnd&&!beeped){beeped=true;beep();toast('休息结束，开始下一组')}}
+    const now=Date.now();
+    if(LW.restEnd&&LW.restEnd-now<1500&&LW.restEnd-now>0&&document.visibilityState==='visible'&&!lnHushed){lnHushed=true;lnCancel()}
+    if(LW.restEnd&&now>=LW.restEnd&&!beeped){beeped=true;if(now-LW.restEnd<3000){beep();toast('休息结束，开始下一组')}}}
 },500);
-function startRest(){if(!LW)return;LW.restEnd=Date.now()+S.profile.rest*1000;beeped=false;saveSession()}
+function startRest(){if(!LW)return;LW.restEnd=Date.now()+S.profile.rest*1000;beeped=false;saveSession();restNotify()}
+
+/* 后台休息提醒：装成 App 时交给系统通知，锁屏或切去别的 App 也会按时响；
+   App 开在前台时由上面的计时器响，临近结束前把系统通知撤掉，免得响两遍 */
+const LN=()=>{try{return isNative()&&window.Capacitor.Plugins.LocalNotifications||null}catch(e){return null}};
+let lnReady=null,lnHushed=false;
+function lnInit(){const P=LN();if(!P)return Promise.resolve(null);if(lnReady)return lnReady;
+  lnReady=(async()=>{try{let p=await P.checkPermissions();if(p.display!=='granted')p=await P.requestPermissions();if(p.display!=='granted')return null;
+    try{await P.createChannel({id:'rest',name:'休息结束提醒',description:'组间休息结束时提醒你开始下一组',importance:5,visibility:1,vibration:true})}catch(e){}
+    let ex=false;try{ex=(await P.checkExactNotificationSetting()).exact_alarm==='granted'}catch(e){ex=true}
+    return {ex}}catch(e){return null}})();
+  return lnReady}
+function lnCancel(){const P=LN();if(P)P.cancel({notifications:[{id:7}]}).catch(()=>{})}
+async function restNotify(){const P=LN();if(!P)return;lnHushed=false;
+  if(!LW||!(LW.restEnd>Date.now()+1500)){lnCancel();return}
+  const r=await lnInit();if(!r||!LW||!(LW.restEnd>Date.now()+1500))return;
+  try{await P.schedule({notifications:[{id:7,title:'休息结束',body:'开始下一组吧 💪',channelId:'rest',smallIcon:'ic_stat_dragonbro',iconColor:'#25c68a',autoCancel:true,
+    isExactNotification:r.ex,schedule:{at:new Date(LW.restEnd),allowWhileIdle:true}}]})}catch(e){}}
 
 /* ================= 操作 ================= */
 const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
@@ -969,12 +1025,16 @@ const A={
   delLast:t=>{const w=cur();w.items[+t.dataset.i].sets.pop();w.mode==='live'&&saveSession();closeSheet();render()},
   exDel:t=>{const w=cur(),i=+t.dataset.i,it=w.items.splice(i,1)[0];w.mode==='live'&&saveSession();closeSheet();render();toast('已移除 '+it.name,()=>{w.items.splice(i,0,it);w.mode==='live'&&saveSession();render()})},
   exGo:t=>{closeSheet();EXM='w';go({type:'ex',name:t.dataset.n})},
+  useUp:t=>{const w=cur(),i=+t.dataset.i,it=w.items[i],ns=nextStep(it.name,null);if(!ns)return;
+    if(ns.w>0){it.sets.forEach(s=>{if(!s.done&&(s.w===''||+s.w>=ns.w-0.01))s.w=ns.to});toast('已改成 '+W1(ns.to)+UN()+'，加油')}
+    else{it.sets.forEach(s=>{if(!s.done)s.r=ns.toR});toast('已改成每组 '+ns.toR+' 次')}
+    w.mode==='live'&&saveSession();render()},
   addSet:t=>{const w=cur(),it=w.items[+t.dataset.i];const l=it.sets[it.sets.length-1]||{w:'',r:''};it.sets.push({w:l.w,r:l.r,done:false});w.mode==='live'&&saveSession();render()},
   delSet:t=>{const w=cur(),it=w.items[+t.dataset.i];it.sets.splice(+t.dataset.j,1);if(!it.sets.length)it.sets.push({w:'',r:'',done:true});render()},
   doneS:t=>{const it=LW.items[+t.dataset.i],s=it.sets[+t.dataset.j];if(!s.done&&!(num(s.r)>0)){toast('先填次数');return}s.done=!s.done;if(s.done)startRest();saveSession();render()},
   doneC:t=>{const it=LW.items[+t.dataset.i];if(!it.done&&!(num(it.min)||num(it.km))){toast('先填时长或距离');return}it.done=!it.done;saveSession();render()},
-  rest30:()=>{if(!LW)return;LW.restEnd=Math.max(Date.now(),LW.restEnd||0)+30000;beeped=false;saveSession();render()},
-  restSkip:()=>{if(!LW)return;LW.restEnd=0;beeped=true;saveSession();render()},
+  rest30:()=>{if(!LW)return;LW.restEnd=Math.max(Date.now(),LW.restEnd||0)+30000;beeped=false;saveSession();restNotify();render()},
+  restSkip:()=>{if(!LW)return;LW.restEnd=0;beeped=true;saveSession();restNotify();render()},
   finish:()=>{
     const anyDone=LW.items.some(it=>it.kind==='c'?it.done:it.sets.some(s=>s.done));const items=cleanItems(LW,anyDone);
     if(!items.length){toast('还没有可以保存的组，先填次数再打勾');return}
@@ -1016,8 +1076,11 @@ const A={
     confirmClear=false;c.on=true;c.pushed={};c.since=0;saveLocal();render();syncNow()},
   syncOff:()=>{CFG().on=false;saveLocal();setSync('已关闭同步，记录仍保存在这部手机上。');render()},
   syncNow:()=>syncNow(),
-  exp:()=>{const b=demo?null:S;if(!b){toast('示例数据不能导出');return}const t=JSON.stringify({v:3,workouts:b.workouts,weights:b.weights,metrics:b.metrics,profile:b.profile,routines:b.routines,custom:b.custom});$('#io').value=t;
-    try{navigator.clipboard.writeText(t).then(()=>toast('已复制，可以粘贴到备忘录保存'),()=>toast('没能自动复制，请手动全选下面的文字'))}catch(x){toast('没能自动复制，请手动全选下面的文字')}},
+  exp:()=>{if(demo){toast('示例数据不能导出');return}const t=backupText();$('#io').value=t;
+    try{navigator.clipboard.writeText(t).then(()=>{markBak();toast('已复制，可以粘贴到备忘录保存')},()=>toast('没能自动复制，请手动全选下面的文字'))}catch(x){toast('没能自动复制，请手动全选下面的文字')}},
+  bakFile:()=>exportFile(),
+  bakLater:()=>{lsSet(BAK_SNOOZE,Date.now()+3*864e5);render()},
+  impFile:()=>{const f=$('#impFile');if(f){f.value='';f.click()}},
   imp:()=>{let o;try{o=JSON.parse($('#io').value)}catch(x){toast('这段文字不是备份数据');return}if(!o||typeof o!=='object'||!o.workouts){toast('这段文字不是备份数据');return}
     let n=0;const okd=k=>/^\d{4}-\d\d-\d\d$/.test(k);
     Object.keys(o.workouts).forEach(k=>{const d=o.workouts[k];if(okd(k)&&d&&Array.isArray(d.items)){S.workouts[k]={date:k,items:d.items,note:d.note||'',title:d.title||''};putDay(k);n++}});
@@ -1026,6 +1089,36 @@ const A={
     if(o.profile)S.profile=Object.assign(defProfile(),o.profile);else if(o.height)S.profile.height=+o.height;
     if(Array.isArray(o.routines))S.routines=o.routines;if(o.custom)S.custom=o.custom;putProfile();render();toast('已导入 '+n+' 天的训练')},
 };
+/* 备份文件 */
+const BAK='dragonbro.bakAt',BAK_SNOOZE='dragonbro.bakSnooze';
+const lsGet=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};
+function markBak(){lsSet(BAK,Date.now());lsSet(BAK_SNOOZE,0)}
+function backupText(){return JSON.stringify({v:3,app:'dragonbro',at:new Date().toISOString(),workouts:S.workouts,weights:S.weights,metrics:S.metrics,profile:S.profile,routines:S.routines,custom:S.custom})}
+async function exportFile(){
+  if(demo){toast('示例数据不能导出');return}
+  const t=backupText(),name='dragonbro-backup-'+today()+'.json';
+  if(isNative()){const P=window.Capacitor.Plugins;
+    try{const r=await P.Filesystem.writeFile({path:name,data:t,directory:'CACHE',encoding:'utf8'});
+      await P.Share.share({title:'dragonbro 备份',text:'dragonbro 训练记录备份 '+today(),files:[r.uri],dialogTitle:'把备份发到微信「文件传输助手」或存到文件'});
+      markBak();render();toast('备份好了')}
+    catch(e){if(/cancel/i.test(String(e&&e.message||e)))toast('没有发出去，备份还没完成');else{if(!(R.page&&R.page.type==='backup'))go({type:'backup'});setTimeout(()=>A.exp(),50);toast('没能生成文件，已改成复制文字')}}
+    return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);markBak();render();toast('备份文件已下载')}catch(e){toast('下载失败，改用"复制成文字"')}
+}
+function bakInfo(){const t=lsGet(BAK);return t?ago(ymd(new Date(t))):'从没备份过'}
+function bakDue(){
+  if(demo||CFG().on)return null;
+  const ks=Object.keys(S.workouts).filter(trained).sort();if(ks.length<3)return null;
+  const last=lsGet(BAK),ref=last||+parse(ks[0]),days=Math.floor((Date.now()-ref)/864e5);
+  if(days<14||Date.now()<lsGet(BAK_SNOOZE))return null;
+  return {n:ks.length,days,never:!last};
+}
+function bakCard(){const b=bakDue();if(!b)return '';
+  return `<div class="bak"><b>该备份一下了</b><p>${b.n} 天的训练记录只存在${isNative()?'这部手机':'这个浏览器'}里，${b.never?'还从没备份过':'已经 '+b.days+' 天没备份了'}。${isNative()?'换手机、清理存储或者卸载 App':'清理浏览器数据或者换电脑'}，记录就没了。</p><div class="acts"><button class="btn" data-act="bakFile">导出备份文件</button><button class="btn g" data-act="bakLater">过几天再说</button></div></div>`}
+document.addEventListener('change',e=>{const t=e.target;if(t.id!=='impFile'||!t.files||!t.files[0])return;
+  const fr=new FileReader();fr.onload=()=>{const io=$('#io');if(io){io.value=String(fr.result||'');A.imp()}};fr.onerror=()=>toast('读不出这个文件');fr.readAsText(t.files[0])});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(f){e.preventDefault();f(t,e)}});
 document.addEventListener('input',e=>{
   const t=e.target;

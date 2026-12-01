@@ -4,5 +4,11 @@
   "webDir": "www",
   "android": {
     "backgroundColor": "#f4f4f4"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_dragonbro",
+      "iconColor": "#25c68a"
+    }
   }
 }
