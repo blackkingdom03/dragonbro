@@ -929,7 +929,7 @@ function addMetric(k){
     if(isW){const kg=toKg(v);if(!(kg>=20&&kg<=300)){$('#mE').textContent='体重看起来不对';return}S.weights[d]=+kg.toFixed(2);putWeight(d);
       const hh=$('#mH')&&num($('#mH').value);if(hh>=80&&hh<=250){S.profile.height=hh;putProfile()}}
     else{(S.metrics[k]=S.metrics[k]||{})[d]=v;putMetric(k,d)}
-    closeSheet();render();toast(name+'已保存');
+    closeSheet();render();
   };
 }
 function editProfile(){
@@ -1061,8 +1061,8 @@ const A={
   exDel:t=>{const w=cur(),i=+t.dataset.i,it=w.items.splice(i,1)[0];w.mode==='live'&&saveSession();closeSheet();render();toast('已移除 '+it.name,()=>{w.items.splice(i,0,it);w.mode==='live'&&saveSession();render()})},
   exGo:t=>{closeSheet();EXM='w';go({type:'ex',name:t.dataset.n})},
   useUp:t=>{const w=cur(),i=+t.dataset.i,it=w.items[i],ns=nextStep(it.name,null);if(!ns)return;
-    if(ns.w>0){it.sets.forEach(s=>{if(!s.done&&(s.w===''||+s.w>=ns.w-0.01))s.w=ns.to});toast('已改成 '+W1(ns.to)+UN()+'，加油')}
-    else{it.sets.forEach(s=>{if(!s.done)s.r=ns.toR});toast('已改成每组 '+ns.toR+' 次')}
+    if(ns.w>0){it.sets.forEach(s=>{if(!s.done&&(s.w===''||+s.w>=ns.w-0.01))s.w=ns.to})}
+    else{it.sets.forEach(s=>{if(!s.done)s.r=ns.toR})}
     w.mode==='live'&&saveSession();render()},
   muscle:t=>{const r=t.dataset.r;if(!r||!okPart(r)||viewer())return;
     const d=today(),on=partsOf(d).includes(r),now=Date.now();
@@ -1079,13 +1079,13 @@ const A={
     const anyDone=LW.items.some(it=>it.kind==='c'?it.done:it.sets.some(s=>s.done));const items=cleanItems(LW,anyDone);
     if(!items.length){const ps=partsOf(LW.date);if(!ps.length){toast('还没有可以保存的组，先填次数再打勾');return}
       const d=LW.date,day=S.workouts[d],sec=Math.round((Date.now()-LW.start)/1000);day.dur=(day.dur||0)+sec;putDay(d);
-      clearSession();R={tab:'home',page:null};render();scrollTo(0,0);toast('训练已保存：'+partsText(d)+'，用时 '+Math.max(1,Math.round(sec/60))+' 分钟');return}
+      clearSession();R={tab:'home',page:null};render();scrollTo(0,0);return}
     const d=LW.date,day=S.workouts[d]||{date:d,items:[],note:''};
     items.forEach(it=>{const ex=day.items.find(x=>x.name===it.name&&x.kind===it.kind&&it.kind==='s');if(ex)ex.sets=ex.sets.concat(it.sets);else day.items.push(it)});
     day.title=day.title||LW.title;day.dur=(day.dur||0)+Math.round((Date.now()-LW.start)/1000);S.workouts[d]=day;putDay(d);
-    const n=items.reduce((a,it)=>a+(it.sets?it.sets.length:1),0);clearSession();R={tab:'home',page:null};render();scrollTo(0,0);toast(`训练已保存：${items.length} 个动作，${n} 组`)},
+    const n=items.reduce((a,it)=>a+(it.sets?it.sets.length:1),0);clearSession();R={tab:'home',page:null};render();scrollTo(0,0)},
   discard:()=>{closeSheet();ask('放弃这次训练？',partsOf(LW.date).length?'这次填的动作和计时不会保存，图上标记的部位会留着。':'这次填的内容都不会保存。','放弃',()=>{clearSession();R={tab:'train',page:null};render()})},
-  saveEdit:()=>{const items=cleanItems(EW,false),d=EW.date;const day=S.workouts[d]||{date:d,items:[],note:''};day.items=items;S.workouts[d]=day;putDay(d);EW=null;toast('已保存 '+nice(d));back()},
+  saveEdit:()=>{const items=cleanItems(EW,false),d=EW.date;const day=S.workouts[d]||{date:d,items:[],note:''};day.items=items;S.workouts[d]=day;putDay(d);EW=null;back()},
   delDay:()=>ask('删除这一天？',nice(EW.date)+' 的全部训练都会删掉。','删除',()=>{const d=EW.date,old=S.workouts[d];delete S.workouts[d];putDay(d);EW=null;back();toast('已删除',()=>{S.workouts[d]=old;putDay(d);render()})}),
   hist:()=>go({type:'hist'}),
   exd:t=>go({type:'ex',name:t.dataset.n}),
