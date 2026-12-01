@@ -1063,8 +1063,10 @@ const A={
     w.mode==='live'&&saveSession();render()},
   muscle:t=>{const r=t.dataset.r;if(!r||!okPart(r))return;const nm=partName(r);if(viewer()){toast(nm);return}
     const d=today(),on=partsOf(d).includes(r),now=Date.now();
+    clearTimeout(tapTm);
     if(lastTap.r===r&&now-lastTap.t<450){lastTap={r:'',t:0};togglePart(r,!on);return}
-    lastTap={r,t:now};toast(nm+(on?' · 再点一下取消标记':' · 再点一下标记为今天练了'))},
+    // 只点了一下才提示名称；连点两下直接标记，不弹任何提示
+    lastTap={r,t:now};tapTm=setTimeout(()=>{if(lastTap.r===r)toast(nm+(on?' · 连点两下取消标记':' · 连点两下标记'))},460)},
   addSet:t=>{const w=cur(),it=w.items[+t.dataset.i];const l=it.sets[it.sets.length-1]||{w:'',r:''};it.sets.push({w:l.w,r:l.r,done:false});w.mode==='live'&&saveSession();render()},
   delSet:t=>{const w=cur(),it=w.items[+t.dataset.i];it.sets.splice(+t.dataset.j,1);if(!it.sets.length)it.sets.push({w:'',r:'',done:true});render()},
   doneS:t=>{const it=LW.items[+t.dataset.i],s=it.sets[+t.dataset.j];if(!s.done&&!(num(s.r)>0)){toast('先填次数');return}s.done=!s.done;if(s.done)startRest();saveSession();render()},
@@ -1126,10 +1128,10 @@ const A={
     if(Array.isArray(o.routines))S.routines=o.routines;if(o.custom)S.custom=o.custom;putProfile();render();toast('已导入 '+n+' 天的训练')},
 };
 /* 肌肉图：连续点两下标记或取消 */
-let lastTap={r:'',t:0};
+let lastTap={r:'',t:0},tapTm=0;
 function togglePart(m,add){const d=today(),day=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''}),old=(day.parts||[]).slice();
   day.parts=add?[...new Set(old.concat(m))]:old.filter(x=>x!==m);putDay(d);render();
-  toast((add?'已标记：今天练了':'已取消标记：')+partName(m),()=>{const w=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''});w.parts=old;putDay(d);render()})}
+  $('#toast').hidden=true}
 /* 备份文件 */
 const BAK='dragonbro.bakAt',BAK_SNOOZE='dragonbro.bakSnooze';
 const lsGet=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}};
