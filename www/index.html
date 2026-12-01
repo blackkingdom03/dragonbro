@@ -371,6 +371,7 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(
 .bak .acts{justify-content:flex-start;margin-top:10px}.bak .btn{min-height:40px;padding:8px 16px;font-size:14px}
 /* 肌肉图点选 */
 .map svg text.lbl{fill:#9a9aa2;font-size:13px;text-anchor:middle;font-weight:600}
+.map .hit{fill:transparent;stroke:none;cursor:pointer}
 .m[data-act]{cursor:pointer;transition:fill .15s}
 .map svg{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .parts{-webkit-user-select:none;user-select:none}.parts button{touch-action:manipulation}
@@ -468,7 +469,7 @@ const trained=k=>{const d=S.workouts[k];return !!(d&&((d.items&&d.items.length)|
 /* 在肌肉图上手动标记的部位（和动作算出来的分开存，标记不影响训练量） */
 const okPart=r=>!!(REG[r]||MG[r]);   // 区域编号；旧版存的是整块肌群名，也认
 const partName=r=>REG[r]?REG[r].name:MG[r]||r;
-const partsOf=k=>{const d=S.workouts[k];return d&&Array.isArray(d.parts)?d.parts.filter(okPart):[]};
+const partsOf=k=>{const d=S.workouts[k];return d&&Array.isArray(d.parts)?[...new Set(d.parts.map(r=>/^f\.abs\.[lr]\d$/.test(r)?'f.abs.pack':r))].filter(okPart):[]};
 const hasItems=k=>{const d=S.workouts[k];return !!(d&&d.items&&d.items.length)};
 const partsText=k=>[...new Set(partsOf(k).map(partName))].join('、');
 const dayTitle=k=>{const w=S.workouts[k];return hasItems(k)?(w.title||autoTitle(w.items)):'练了'+partsText(k)};
@@ -565,8 +566,11 @@ function bodyMap(on,tap,parts){
   const hands='<ellipse class="o" cx="46" cy="198" rx="6" ry="9"/><ellipse class="o" cx="154" cy="198" rx="6" ry="9"/>';
   const feet='<ellipse class="o" cx="84" cy="398" rx="9" ry="5"/><ellipse class="o" cx="116" cy="398" rx="9" ry="5"/>';
   const knees='<circle class="o" cx="86" cy="305" r="6"/><circle class="o" cx="114" cy="305" r="6"/>';
-  let absc='';[116,132,148].forEach((y,i)=>{absc+=el('rect',`x="88" y="${y}" width="11" height="14" rx="3"`,'f','abs','r'+(i+1))+el('rect',`x="101" y="${y}" width="11" height="14" rx="3"`,'f','abs','l'+(i+1))});
+  // 六块腹肌算一个区域：点其中任何一块，六块一起选上或取消
+  let absc='';[116,132,148].forEach(y=>{absc+=el('rect',`x="88" y="${y}" width="11" height="14" rx="3"`,'f','abs','pack')+el('rect',`x="101" y="${y}" width="11" height="14" rx="3"`,'f','abs','pack')});
   absc+=el('path','d="M88,166 L112,166 L108,190 Q100,196 92,190 Z"','f','abs','c');
+  // 六块腹肌太小，手指不好点中：盖一块透明的大点击区，整片都算腹肌
+  if(tap)absc+=`<rect class="hit" data-act="muscle" data-m="abs" data-r="f.abs.pack" x="87" y="114" width="26" height="50" rx="4"/>`;
   const f=FRONT.map(d=>pair(d,'f')).join('')+absc;
   const b=BACK.slice(1).map(d=>pair(d,'b')).join('')
     +el('path',`d="${BACK[0][2]}"`,'b','traps','l')+el('path','d="M100,56 L116,72 L128,80 L108,86 L100,118 Z"','b','traps','r')
