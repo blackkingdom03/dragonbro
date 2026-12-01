@@ -378,6 +378,7 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(
 .maphint{text-align:center;font-size:12px;color:var(--mute);padding:4px 0 0}
 .parts{margin:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
 .parts button{border:0;background:rgba(152,120,250,.14);color:var(--vdeep);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
+.toast #toastAct{white-space:nowrap;flex:none}
 .mtxt{margin:6px 0 0;font-size:14px;line-height:1.6;color:var(--mute)}
 /* 电脑上打开：按手机屏幕宽度居中显示，两边留出浅色背景 */
 @media (min-width:700px){
@@ -464,9 +465,11 @@ const putProfile=()=>touch('p',false);
 /* ================= 训练统计 ================= */
 const trained=k=>{const d=S.workouts[k];return !!(d&&((d.items&&d.items.length)||(d.parts&&d.parts.length)))};
 /* 在肌肉图上手动标记的部位（和动作算出来的分开存，标记不影响训练量） */
-const partsOf=k=>{const d=S.workouts[k];return d&&Array.isArray(d.parts)?d.parts.filter(m=>MG[m]):[]};
+const okPart=r=>!!(REG[r]||MG[r]);   // 区域编号；旧版存的是整块肌群名，也认
+const partName=r=>REG[r]?REG[r].name:MG[r]||r;
+const partsOf=k=>{const d=S.workouts[k];return d&&Array.isArray(d.parts)?d.parts.filter(okPart):[]};
 const hasItems=k=>{const d=S.workouts[k];return !!(d&&d.items&&d.items.length)};
-const partsText=k=>partsOf(k).map(m=>MG[m]).join('、');
+const partsText=k=>[...new Set(partsOf(k).map(partName))].join('、');
 const dayTitle=k=>{const w=S.workouts[k];return hasItems(k)?(w.title||autoTitle(w.items)):'练了'+partsText(k)};
 function weekStart(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
 const setVol=s=>(+s.w||0)*(+s.r||0);
@@ -540,24 +543,36 @@ const FRONT=[['shoulders','e',70,80,15,13],['chest','p','M98,74 L76,78 Q66,92 72
 const BACK=[['traps','p','M100,56 L84,72 L72,80 L92,86 L100,118 Z'],['shoulders','e',70,82,14,12],['lats','p','M74,92 Q68,124 84,160 L96,150 L96,118 L90,92 Z'],
  ['triceps','p','M58,94 Q50,112 54,134 Q62,138 66,132 Q70,112 66,96 Z'],['forearms','p','M52,140 Q42,162 44,186 Q50,190 54,186 Q62,164 64,140 Z'],['glutes','p','M98,192 Q80,188 76,208 Q78,226 96,226 Q100,214 98,192 Z'],
  ['hamstrings','p','M78,232 Q72,262 80,296 L94,296 Q98,264 96,232 Z'],['calves','p','M78,312 Q68,336 76,364 Q84,372 90,362 Q96,336 90,312 Z']];
-function shape(d,on){const c='m'+(on.has(d[0])?' on':'')+'" data-m="'+d[0];
-  if(d[1]==='e')return `<ellipse class="${c}" cx="${d[2]}" cy="${d[3]}" rx="${d[4]}" ry="${d[5]}"/><ellipse class="${c}" cx="${200-d[2]}" cy="${d[3]}" rx="${d[4]}" ry="${d[5]}"/>`;
-  return `<path class="${c}" d="${d[2]}"/><path class="${c}" d="${mir(d[2])}"/>`}
-function bodyMap(on,tap){
-  on=new Set(on);
+/* 每一块都是独立的区域：左右分开、正面背面分开，点哪块就记哪块。
+   区域编号 视图.肌群.位置，例如 f.chest.r = 正面右胸（人体的右边，在图上靠左） */
+const REG={};
+const DUO={shoulders:1,forearms:1,calves:1};
+function regName(v,m,pos){const sd=pos[0]==='l'?'左':pos[0]==='r'?'右':'';
+  if(m==='abs')return pos==='c'?'下腹':pos.length>1?'腹肌':sd+'侧腹';
+  if(m==='lowerback')return '下背';
+  return sd+MG[m].replace(/部$/,'')+(DUO[m]?(v==='f'?'（前）':'（后）'):'')}
+function reg(v,m,pos){const id=v+'.'+m+'.'+pos;if(!REG[id])REG[id]={m,name:regName(v,m,pos)};return id}
+function bodyMap(on,tap,parts){
+  on=new Set(on);parts=new Set(parts||[]);
+  const el=(tag,attrs,v,m,pos)=>{const id=reg(v,m,pos),lit=on.has(m)||parts.has(id);
+    return `<${tag} class="m${lit?' on':''}"${tap?' data-act="muscle"':''} data-m="${m}" data-r="${id}" ${attrs}/>`};
+  // 正面图左半边是人体右侧，背面图左半边是人体左侧
+  const pair=(d,v)=>{const L=v==='f'?'r':'l',Rt=v==='f'?'l':'r';
+    if(d[1]==='e')return el('ellipse',`cx="${d[2]}" cy="${d[3]}" rx="${d[4]}" ry="${d[5]}"`,v,d[0],L)+el('ellipse',`cx="${200-d[2]}" cy="${d[3]}" rx="${d[4]}" ry="${d[5]}"`,v,d[0],Rt);
+    return el('path',`d="${d[2]}"`,v,d[0],L)+el('path',`d="${mir(d[2])}"`,v,d[0],Rt)};
   const head='<ellipse class="o" cx="100" cy="30" rx="16" ry="20"/><path class="o" d="M92,49 L91,62 M108,49 L109,62"/>';
   const hands='<ellipse class="o" cx="46" cy="198" rx="6" ry="9"/><ellipse class="o" cx="154" cy="198" rx="6" ry="9"/>';
   const feet='<ellipse class="o" cx="84" cy="398" rx="9" ry="5"/><ellipse class="o" cx="116" cy="398" rx="9" ry="5"/>';
-  let absc='';[116,132,148].forEach(y=>{absc+=`<rect class="m${on.has('abs')?' on':''}" data-m="abs" x="88" y="${y}" width="11" height="14" rx="3"/><rect class="m${on.has('abs')?' on':''}" data-m="abs" x="101" y="${y}" width="11" height="14" rx="3"/>`});
-  absc+=`<path class="m${on.has('abs')?' on':''}" data-m="abs" d="M88,166 L112,166 L108,190 Q100,196 92,190 Z"/>`;
   const knees='<circle class="o" cx="86" cy="305" r="6"/><circle class="o" cx="114" cy="305" r="6"/>';
-  const lb=`<path class="m${on.has('lowerback')?' on':''}" data-m="lowerback" d="M88,154 L112,154 L114,186 L86,186 Z"/>`;
-  const trR=`<path class="m${on.has('traps')?' on':''}" data-m="traps" d="M100,56 L116,72 L128,80 L108,86 L100,118 Z"/>`;
-  const f=FRONT.map(d=>shape(d,on)).join('')+absc;
-  const b=BACK.slice(1).map(d=>shape(d,on)).join('')+`<path class="m${on.has('traps')?' on':''}" data-m="traps" d="${BACK[0][2]}"/>`+trR+lb;
-  let svg=`<svg viewBox="0 0 400 432" role="img" aria-label="肌肉图"><g>${head}${f}${hands}${knees}${feet}</g><g transform="translate(200,0)">${head}${b}${hands}${feet}</g><text class="lbl" x="100" y="426">正面</text><text class="lbl" x="300" y="426">背面</text></svg>`;
-  return tap?svg.replace(/ data-m="/g,' data-act="muscle" data-m="'):svg;
+  let absc='';[116,132,148].forEach((y,i)=>{absc+=el('rect',`x="88" y="${y}" width="11" height="14" rx="3"`,'f','abs','r'+(i+1))+el('rect',`x="101" y="${y}" width="11" height="14" rx="3"`,'f','abs','l'+(i+1))});
+  absc+=el('path','d="M88,166 L112,166 L108,190 Q100,196 92,190 Z"','f','abs','c');
+  const f=FRONT.map(d=>pair(d,'f')).join('')+absc;
+  const b=BACK.slice(1).map(d=>pair(d,'b')).join('')
+    +el('path',`d="${BACK[0][2]}"`,'b','traps','l')+el('path','d="M100,56 L116,72 L128,80 L108,86 L100,118 Z"','b','traps','r')
+    +el('path','d="M88,154 L112,154 L114,186 L86,186 Z"','b','lowerback','c');
+  return `<svg viewBox="0 0 400 432" role="img" aria-label="肌肉图"><g>${head}${f}${hands}${knees}${feet}</g><g transform="translate(200,0)">${head}${b}${hands}${feet}</g><text class="lbl" x="100" y="426">正面</text><text class="lbl" x="300" y="426">背面</text></svg>`;
 }
+bodyMap([]); // 先登记全部区域，名称和校验要用
 
 /* ================= 图表 ================= */
 const CH={};let chN=0;
@@ -616,8 +631,8 @@ function vHome(){
   if(S.workouts[t])items=items.concat(S.workouts[t].items);
   if(LW&&LW.date===t)items=items.concat(LW.items.map(it=>it.kind==='c'?(it.done?it:null):Object.assign({},it,{sets:it.sets.filter(s=>s.done)})).filter(it=>it&&(it.kind==='c'||it.sets.length)));
   if(!items.length&&!tp.length){const ks=Object.keys(S.workouts).filter(trained).sort();if(ks.length){dk=ks[ks.length-1];items=S.workouts[dk].items;label='上次训练 · '+nice(dk)}}
-  const Lm=muscleLoad(items),ms=Object.keys(Lm).sort((a,b)=>Lm[b]-Lm[a]),pts=partsOf(dk),lit=[...new Set(ms.concat(pts))],tapOK=!viewer();
-  const mapH=`<div class="map">${bodyMap(lit,tapOK)}${tapOK?'<div class="maphint">连续点两下身体部位，标记今天练了哪里</div>':''}</div>${pts.length?`<div class="parts"><span>${dk===t?'今天':md(dk)+' '}标记练了</span>${pts.map(m=>`<button ${dk===t&&tapOK?`data-act="muscle" data-m="${m}"`:''}>${MG[m]}</button>`).join('')}</div>`:''}`;
+  const Lm=muscleLoad(items),ms=Object.keys(Lm).sort((a,b)=>Lm[b]-Lm[a]),pts=partsOf(dk),lit=[...new Set(ms.concat(pts.filter(x=>MG[x])))],tapOK=!viewer();
+  const mapH=`<div class="map">${bodyMap(lit,tapOK,pts)}${tapOK?'<div class="maphint">连续点两下身体部位，标记今天练了哪里</div>':''}</div>${pts.length?`<div class="parts"><span>${dk===t?'今天':md(dk)+' '}标记练了</span>${pts.map(r=>`<button ${dk===t&&tapOK?`data-act="muscle" data-r="${r}"`:''}>${partName(r)}</button>`).join('')}</div>`:''}`;
   const vol=items.reduce((a,it)=>a+itemVol(it),0),mx=ms.length?Lm[ms[0]]:1;
   const live=LW?`<button class="cta" data-act="tab" data-v="train">继续训练　<span class="num" id="homeClock">${clock((Date.now()-LW.start)/1000)}</span></button>`:`<button class="cta edit-only" data-act="startBlank">开始训练</button>`;
   return `${demoBar()}<div class="hero"><div class="d">${nice(t)}</div><h2>${st?`连续 ${st} 天<em>保持中。</em>`:`今天<em>开练吧。</em>`}</h2></div>${bakCard()}
@@ -1046,10 +1061,10 @@ const A={
     if(ns.w>0){it.sets.forEach(s=>{if(!s.done&&(s.w===''||+s.w>=ns.w-0.01))s.w=ns.to});toast('已改成 '+W1(ns.to)+UN()+'，加油')}
     else{it.sets.forEach(s=>{if(!s.done)s.r=ns.toR});toast('已改成每组 '+ns.toR+' 次')}
     w.mode==='live'&&saveSession();render()},
-  muscle:t=>{const m=t.dataset.m;if(!MG[m])return;if(viewer()){toast(MG[m]);return}
-    const d=today(),on=partsOf(d).includes(m),now=Date.now();
-    if(lastTap.m===m&&now-lastTap.t<450){lastTap={m:'',t:0};togglePart(m,!on);return}
-    lastTap={m,t:now};toast(MG[m]+(on?' · 再点一下取消标记':' · 再点一下标记为今天练了'))},
+  muscle:t=>{const r=t.dataset.r;if(!r||!okPart(r))return;const nm=partName(r);if(viewer()){toast(nm);return}
+    const d=today(),on=partsOf(d).includes(r),now=Date.now();
+    if(lastTap.r===r&&now-lastTap.t<450){lastTap={r:'',t:0};togglePart(r,!on);return}
+    lastTap={r,t:now};toast(nm+(on?' · 再点一下取消标记':' · 再点一下标记为今天练了'))},
   addSet:t=>{const w=cur(),it=w.items[+t.dataset.i];const l=it.sets[it.sets.length-1]||{w:'',r:''};it.sets.push({w:l.w,r:l.r,done:false});w.mode==='live'&&saveSession();render()},
   delSet:t=>{const w=cur(),it=w.items[+t.dataset.i];it.sets.splice(+t.dataset.j,1);if(!it.sets.length)it.sets.push({w:'',r:'',done:true});render()},
   doneS:t=>{const it=LW.items[+t.dataset.i],s=it.sets[+t.dataset.j];if(!s.done&&!(num(s.r)>0)){toast('先填次数');return}s.done=!s.done;if(s.done)startRest();saveSession();render()},
@@ -1104,17 +1119,17 @@ const A={
   impFile:()=>{const f=$('#impFile');if(f){f.value='';f.click()}},
   imp:()=>{let o;try{o=JSON.parse($('#io').value)}catch(x){toast('这段文字不是备份数据');return}if(!o||typeof o!=='object'||!o.workouts){toast('这段文字不是备份数据');return}
     let n=0;const okd=k=>/^\d{4}-\d\d-\d\d$/.test(k);
-    Object.keys(o.workouts).forEach(k=>{const d=o.workouts[k];if(okd(k)&&d&&Array.isArray(d.items)){S.workouts[k]={date:k,items:d.items,note:d.note||'',title:d.title||''};if(Array.isArray(d.parts)&&d.parts.length)S.workouts[k].parts=d.parts.filter(m=>MG[m]);putDay(k);n++}});
+    Object.keys(o.workouts).forEach(k=>{const d=o.workouts[k];if(okd(k)&&d&&Array.isArray(d.items)){S.workouts[k]={date:k,items:d.items,note:d.note||'',title:d.title||''};if(Array.isArray(d.parts)&&d.parts.length)S.workouts[k].parts=d.parts.filter(okPart);putDay(k);n++}});
     Object.keys(o.weights||{}).forEach(k=>{const v=+o.weights[k];if(okd(k)&&v>0){S.weights[k]=v;putWeight(k)}});
     Object.keys(o.metrics||{}).forEach(m=>{if(!/^[a-z]+$/.test(m))return;Object.keys(o.metrics[m]||{}).forEach(k=>{if(okd(k)){(S.metrics[m]=S.metrics[m]||{})[k]=o.metrics[m][k];putMetric(m,k)}})});
     if(o.profile)S.profile=Object.assign(defProfile(),o.profile);else if(o.height)S.profile.height=+o.height;
     if(Array.isArray(o.routines))S.routines=o.routines;if(o.custom)S.custom=o.custom;putProfile();render();toast('已导入 '+n+' 天的训练')},
 };
 /* 肌肉图：连续点两下标记或取消 */
-let lastTap={m:'',t:0};
+let lastTap={r:'',t:0};
 function togglePart(m,add){const d=today(),day=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''}),old=(day.parts||[]).slice();
   day.parts=add?[...new Set(old.concat(m))]:old.filter(x=>x!==m);putDay(d);render();
-  toast((add?'已标记：今天练了':'已取消标记：')+MG[m],()=>{const w=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''});w.parts=old;putDay(d);render()})}
+  toast((add?'已标记：今天练了':'已取消标记：')+partName(m),()=>{const w=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''});w.parts=old;putDay(d);render()})}
 /* 备份文件 */
 const BAK='dragonbro.bakAt',BAK_SNOOZE='dragonbro.bakSnooze';
 const lsGet=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}};
