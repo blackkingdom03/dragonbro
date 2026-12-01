@@ -381,6 +381,12 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(
 .parts button{border:0;background:rgba(152,120,250,.14);color:var(--vdeep);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
 .toast #toastAct{white-space:nowrap;flex:none}
 .wparts{margin:12px 16px 4px}
+.exfind{margin:0 16px 10px}
+.exfind input{width:100%;box-sizing:border-box;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;font-size:15px;min-height:46px;outline:none}
+.exfind input:focus{border-color:var(--green)}
+.exfind .mchips{margin-top:10px}
+.exr .go{flex:none;background:rgba(37,198,138,.12);color:#139b69;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}
+.exmore{display:block;margin:8px auto 0;border:0;background:none;color:var(--mute);font-size:14px;padding:8px 16px}
 .mtxt{margin:6px 0 0;font-size:14px;line-height:1.6;color:var(--mute)}
 /* 电脑上打开：按手机屏幕宽度居中显示，两边留出浅色背景 */
 @media (min-width:700px){
@@ -435,6 +441,13 @@ const LIB=[['卧推','s','chest triceps shoulders'],['上斜卧推','s','chest s
 ['深蹲','s','quads glutes'],['腰带深蹲','s','quads glutes'],['腿举','s','quads glutes'],['箭步蹲','s','quads glutes'],['腿屈伸','s','quads'],['腿弯举','s','hamstrings'],['罗马尼亚硬拉','s','hamstrings glutes'],['臀推','s','glutes hamstrings'],['髋外展','s','glutes'],['提踵','s','calves'],
 ['卷腹','s','abs'],['悬垂举腿','s','abs'],['平板支撑','c','abs'],['跑步','c',''],['骑行','c',''],['跳绳','c','calves'],['游泳','c','']];
 const LM={};LIB.forEach(([n,k,m])=>LM[n]={kind:k,m:m?m.split(' '):[]});
+/* 器材：一个动作可以用几种器材做 */
+const EQN=['杠铃','哑铃','器械','绳索','自重','有氧'];
+const EQX={卧推:['杠铃'],上斜卧推:['杠铃','哑铃'],哑铃卧推:['哑铃'],哑铃飞鸟:['哑铃'],俯卧撑:['自重'],双杠臂屈伸:['自重'],引体向上:['自重'],高位下拉:['器械','绳索'],
+  杠铃划船:['杠铃'],坐姿划船:['绳索','器械'],硬拉:['杠铃'],山羊挺身:['自重','器械'],肩推:['杠铃','哑铃','器械'],侧平举:['哑铃','绳索'],面拉:['绳索'],耸肩:['哑铃','杠铃'],
+  杠铃弯举:['杠铃'],哑铃弯举:['哑铃'],锤式弯举:['哑铃'],绳索下压:['绳索'],窄距卧推:['杠铃'],深蹲:['杠铃'],腰带深蹲:['器械'],腿举:['器械'],箭步蹲:['哑铃','自重'],
+  腿屈伸:['器械'],腿弯举:['器械'],罗马尼亚硬拉:['杠铃','哑铃'],臀推:['杠铃','器械'],髋外展:['器械'],提踵:['器械','自重'],卷腹:['自重'],悬垂举腿:['自重'],平板支撑:['自重']};
+const equipOf=n=>EQX[n]||(kindOf(n)==='c'?['有氧']:/哑铃/.test(n)?['哑铃']:/杠铃/.test(n)?['杠铃']:/绳索|龙门/.test(n)?['绳索']:/器械|机|坐姿|史密斯/.test(n)?['器械']:/俯卧|引体|自重|平板/.test(n)?['自重']:[]);
 const kindOf=n=>(S.custom[n]&&S.custom[n].kind)||(LM[n]&&LM[n].kind)||'s';
 const musclesOf=n=>(S.custom[n]&&S.custom[n].m)||(LM[n]&&LM[n].m)||[];
 
@@ -537,7 +550,15 @@ function newItem(name){
   else it.sets=last&&last.it.sets&&last.it.sets.length?last.it.sets.map(s=>({w:+s.w||0,r:+s.r||'',done:false})):[{w:'',r:'',done:false}];
   return it;
 }
-function startSession(items,title){LW={mode:'live',date:today(),start:Date.now(),title:title||'',items:items||[],restEnd:0,demo:demo};saveSession();try{lnInit()}catch(e){}R={tab:'train',page:null};render()}
+/* 选了动作就在肌肉图上标出它的主肌群（两侧都标）；删掉这个动作或放弃训练时，把它标的再撤掉 */
+function exRegions(name){const m=musclesOf(name)[0];if(!m)return [];return m==='abs'?['f.abs.pack','f.abs.c']:Object.keys(REG).filter(id=>REG[id].m===m)}
+function markEx(it,w){const d=w.date,day=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''}),have=normParts(day.parts);
+  const add=exRegions(it.name).filter(r=>!have.includes(r));it.marks=add;if(!add.length)return;day.parts=have.concat(add);putDay(d)}
+function unmarkEx(gone,w){const d=w.date,day=S.workouts[d];if(!day)return;
+  const owned=gone.flatMap(it=>it.marks||[]);gone.forEach(it=>it.marks=[]);if(!owned.length)return;
+  const drop=[];owned.forEach(r=>{const heir=w.items.find(x=>exRegions(x.name).includes(r));if(heir)heir.marks=[...new Set((heir.marks||[]).concat(r))];else drop.push(r)});
+  if(!drop.length)return;day.parts=normParts(day.parts).filter(r=>!drop.includes(r));putDay(d)}
+function startSession(items,title){LW={mode:'live',date:today(),start:Date.now(),title:title||'',items:items||[],restEnd:0,demo:demo};LW.items.forEach(it=>markEx(it,LW));saveSession();try{lnInit()}catch(e){}R={tab:'train',page:null};render()}
 
 /* ================= 人体肌肉图 ================= */
 const mir=p=>p.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g,(_,x,y)=>(200-+x)+','+y);
@@ -656,10 +677,30 @@ function demoBar(){return demo?`<div class="demo"><span>正在看示例数据，
 
 /* ================= 训练（GRIT） ================= */
 const CKS='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+/* 训练页：搜动作、器材或部位，点一下就开练 */
+let exEqV='',exOpen=false;const EXN=6;
+function exFind(){
+  exEqV='';exOpen=false;const idx=exerciseIndex();
+  const all=[...new Set([...Object.keys(idx).sort((a,b)=>idx[b].last.localeCompare(idx[a].last)),...Object.keys(S.custom),...LIB.map(x=>x[0])])];
+  const row=(n,i)=>{const eq=equipOf(n),ms=musclesOf(n).map(m=>MG[m]);
+    return `<button class="li exr" data-act="quickEx" data-n="${esc(n)}" data-s="${esc([n,...eq,...ms].join(' '))}" data-eq="${esc(eq.join(' '))}"${i>=EXN?' hidden':''}><div class="n"><b>${esc(n)}</b><span>${esc([eq.join('/'),ms.join('·')].filter(Boolean).join(' · ')||'自定义动作')}${idx[n]?' · 上次 '+ago(idx[n].last):''}</span></div><span class="go">开练</span></button>`};
+  return `<div class="sec">选个动作直接开练</div>
+  <div class="exfind"><input id="exQ" placeholder="搜动作、器材或部位，比如 卧推、哑铃、胸" autocomplete="off" aria-label="搜索动作">
+  <div class="mchips" id="exEq"><button class="on" data-act="exEq" data-v="">全部</button>${EQN.map(e=>`<button data-act="exEq" data-v="${e}">${e}</button>`).join('')}</div></div>
+  <div class="list" id="exL">${all.map(row).join('')}<div class="empty" id="exNone" hidden>没找到这个动作。可以先点"开始空白训练"，再在"添加动作"里新建。</div></div>
+  ${all.length>EXN?`<button class="exmore" data-act="exMore" id="exMore">展开全部 ${all.length} 个动作</button>`:''}`;
+}
+function exFilter(){
+  const q=(($('#exQ')||{}).value||'').trim(),rows=[...document.querySelectorAll('#exL .exr')];let n=0;
+  const free=!q&&!exEqV&&!exOpen;
+  rows.forEach(b=>{const ok=(!q||b.dataset.s.includes(q))&&(!exEqV||b.dataset.eq.split(' ').includes(exEqV));const show=ok&&(!free||n<EXN);b.hidden=!show;if(ok)n++});
+  const none=$('#exNone');if(none)none.hidden=n>0;const more=$('#exMore');if(more)more.hidden=!free;
+}
 function vTrainHome(){
   const ks=Object.keys(S.workouts).filter(trained).sort(),wk=ks.filter(hasItems);const last=wk[wk.length-1];
   return `${demoBar()}<div class="top"><h1>训练</h1></div>
   <button class="cta" data-act="startBlank">开始空白训练</button>
+  ${exFind()}
   ${last?`<button class="cta ghost" data-act="repeat" data-d="${last}">重复上次：${esc(S.workouts[last].title||autoTitle(S.workouts[last].items))}（${md(last)}）</button>`:''}
   <div class="sec">我的计划</div>
   <div class="list">${S.routines.length?S.routines.map((r,i)=>`<div class="li"><div class="n"><b>${esc(r.name)}</b><span>${r.items.map(x=>esc(x.name)).join(' · ')}</span></div><button class="sq p" data-act="startR" data-i="${i}">开始</button><button class="sq" data-act="delR" data-i="${i}" aria-label="删除计划">×</button></div>`).join(''):'<div class="empty">还没有计划。训练时点右上角「⋯」，可以把这次训练存成计划。</div>'}</div>
@@ -917,7 +958,7 @@ function newExSheet(name){
   $('#nxK').onclick=e=>{const b=e.target.closest('[data-k]');if(b){kind=b.dataset.k;draw()}};
   $('#nxOk').onclick=()=>{const n=$('#nxN').value.trim();if(!n){$('#nxE').textContent='写个名字';return}S.custom[n]={kind,m:[...sel]};putProfile();closeSheet();addEx(n)};draw();
 }
-function addEx(n){const w=cur();if(!w)return;w.items.push(newItem(n));if(w.mode==='live')saveSession();closeSheet();render();setTimeout(()=>{const e=document.querySelectorAll('.ex');if(e.length)e[e.length-1].scrollIntoView({block:'center'})},30)}
+function addEx(n){const w=cur();if(!w)return;const it=newItem(n);w.items.push(it);if(w.mode==='live'){markEx(it,w);saveSession()}closeSheet();render();setTimeout(()=>{const e=document.querySelectorAll('.ex');if(e.length)e[e.length-1].scrollIntoView({block:'center'})},30)}
 
 /* 指标录入 */
 function addMetric(k){
@@ -1050,6 +1091,9 @@ const A={
   tab:t=>{if(t.dataset.v==='train'&&viewer())return;R={tab:t.dataset.v,page:null};stack.length=0;EW=null;render();scrollTo(0,0)},
   back,closeSheet,
   startBlank:()=>startSession([],''),
+  quickEx:t=>startSession([newItem(t.dataset.n)],''),
+  exEq:t=>{exEqV=t.dataset.v;document.querySelectorAll('#exEq button').forEach(b=>b.classList.toggle('on',b.dataset.v===exEqV));exFilter()},
+  exMore:()=>{exOpen=true;exFilter()},
   repeat:t=>{const d=S.workouts[t.dataset.d];startSession(d.items.map(i=>newItem(i.name)),d.title||'')},
   startR:t=>{const r=S.routines[+t.dataset.i];startSession(r.items.map(i=>newItem(i.name)),r.name)},
   delR:t=>{const i=+t.dataset.i,r=S.routines[i];S.routines.splice(i,1);putProfile();render();toast('已删除计划',()=>{S.routines.splice(i,0,r);putProfile();render()})},
@@ -1064,7 +1108,7 @@ const A={
   exMenu:t=>{const i=+t.dataset.i,w=cur(),it=w.items[i];sheet(`<h3>${esc(it.name)}</h3><div class="pk">${i>0?`<button data-act="exUp" data-i="${i}"><b>上移</b><span></span></button>`:''}${it.kind!=='c'&&it.sets.length>1?`<button data-act="delLast" data-i="${i}"><b>删掉最后一组</b><span></span></button>`:''}<button data-act="exGo" data-n="${esc(it.name)}"><b>看这个动作的进步曲线</b><span></span></button><button data-act="exDel" data-i="${i}"><b style="color:var(--pink)">移除这个动作</b><span></span></button></div>`)},
   exUp:t=>{const w=cur(),i=+t.dataset.i;[w.items[i-1],w.items[i]]=[w.items[i],w.items[i-1]];w.mode==='live'&&saveSession();closeSheet();render()},
   delLast:t=>{const w=cur();w.items[+t.dataset.i].sets.pop();w.mode==='live'&&saveSession();closeSheet();render()},
-  exDel:t=>{const w=cur(),i=+t.dataset.i,it=w.items.splice(i,1)[0];w.mode==='live'&&saveSession();closeSheet();render();toast('已移除 '+it.name,()=>{w.items.splice(i,0,it);w.mode==='live'&&saveSession();render()})},
+  exDel:t=>{const w=cur(),i=+t.dataset.i,it=w.items.splice(i,1)[0];if(w.mode==='live'){unmarkEx([it],w);saveSession()}closeSheet();render();toast('已移除 '+it.name,()=>{w.items.splice(i,0,it);if(w.mode==='live'){markEx(it,w);saveSession()}render()})},
   exGo:t=>{closeSheet();EXM='w';go({type:'ex',name:t.dataset.n})},
   useUp:t=>{const w=cur(),i=+t.dataset.i,it=w.items[i],ns=nextStep(it.name,null);if(!ns)return;
     if(ns.w>0){it.sets.forEach(s=>{if(!s.done&&(s.w===''||+s.w>=ns.w-0.01))s.w=ns.to})}
@@ -1090,7 +1134,7 @@ const A={
     items.forEach(it=>{const ex=day.items.find(x=>x.name===it.name&&x.kind===it.kind&&it.kind==='s');if(ex)ex.sets=ex.sets.concat(it.sets);else day.items.push(it)});
     day.title=day.title||LW.title;day.dur=(day.dur||0)+Math.round((Date.now()-LW.start)/1000);S.workouts[d]=day;putDay(d);
     const n=items.reduce((a,it)=>a+(it.sets?it.sets.length:1),0);clearSession();R={tab:'home',page:null};render();scrollTo(0,0)},
-  discard:()=>{closeSheet();ask('放弃这次训练？',partsOf(LW.date).length?'这次填的动作和计时不会保存，图上标记的部位会留着。':'这次填的内容都不会保存。','放弃',()=>{clearSession();R={tab:'train',page:null};render()})},
+  discard:()=>{closeSheet();ask('放弃这次训练？','这次填的动作和计时都不会保存。','放弃',()=>{const w=LW,gone=w.items;w.items=[];unmarkEx(gone,w);clearSession();R={tab:'train',page:null};render()})},
   saveEdit:()=>{const items=cleanItems(EW,false),d=EW.date;const day=S.workouts[d]||{date:d,items:[],note:''};day.items=items;S.workouts[d]=day;putDay(d);EW=null;back()},
   delDay:()=>ask('删除这一天？',nice(EW.date)+' 的全部训练都会删掉。','删除',()=>{const d=EW.date,old=S.workouts[d];delete S.workouts[d];putDay(d);EW=null;back();toast('已删除',()=>{S.workouts[d]=old;putDay(d);render()})}),
   hist:()=>go({type:'hist'}),
@@ -1176,6 +1220,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id!=='impFile'||!t.
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(f){e.preventDefault();f(t,e)}});
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(t.id==='exQ'){exFilter();return}
   if(t.id==='anaQ'){q=t.value.trim();document.querySelectorAll('.fxl .li').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q)});return}
   if(t.dataset.f==null)return;const w=cur();if(!w)return;const it=w.items[+t.dataset.i];if(!it)return;
   if(t.dataset.f==='min'||t.dataset.f==='km'){it[t.dataset.f]=t.value}
