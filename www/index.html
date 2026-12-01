@@ -1141,9 +1141,7 @@ const A={
 let lastTap={r:'',t:0};
 function togglePart(m,add){const d=today(),day=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''}),old=normParts(day.parts);
   day.parts=add?[...new Set(old.concat(m))]:old.filter(x=>x!==m);putDay(d);
-  // 标记了部位就算开练：没在训练的话自动开始计时；自动开的训练里什么都没有了，就把计时也停掉
-  if(add&&!LW){LW={mode:'live',date:d,start:Date.now(),title:'',items:[],restEnd:0,demo:demo,auto:true};saveSession();try{lnInit()}catch(e){}}
-  else if(!add&&LW&&LW.auto&&LW.date===d&&!LW.items.length&&!partsOf(d).length)clearSession();
+  // 只做标记，不自动计时；点"开始训练"才开始计时
   render();$('#toast').hidden=true}
 /* 备份文件 */
 const BAK='dragonbro.bakAt',BAK_SNOOZE='dragonbro.bakSnooze';
