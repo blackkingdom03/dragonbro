@@ -372,6 +372,8 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(
 /* 肌肉图点选 */
 .map svg text.lbl{fill:#9a9aa2;font-size:13px;text-anchor:middle;font-weight:600}
 .m[data-act]{cursor:pointer;transition:fill .15s}
+.map svg{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.parts{-webkit-user-select:none;user-select:none}.parts button{touch-action:manipulation}
 .m[data-act]:not(.on):hover{fill:rgba(152,120,250,.18)}
 .maphint{text-align:center;font-size:12px;color:var(--mute);padding:4px 0 0}
 .parts{margin:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
@@ -615,7 +617,7 @@ function vHome(){
   if(LW&&LW.date===t)items=items.concat(LW.items.map(it=>it.kind==='c'?(it.done?it:null):Object.assign({},it,{sets:it.sets.filter(s=>s.done)})).filter(it=>it&&(it.kind==='c'||it.sets.length)));
   if(!items.length&&!tp.length){const ks=Object.keys(S.workouts).filter(trained).sort();if(ks.length){dk=ks[ks.length-1];items=S.workouts[dk].items;label='上次训练 · '+nice(dk)}}
   const Lm=muscleLoad(items),ms=Object.keys(Lm).sort((a,b)=>Lm[b]-Lm[a]),pts=partsOf(dk),lit=[...new Set(ms.concat(pts))],tapOK=!viewer();
-  const mapH=`<div class="map">${bodyMap(lit,tapOK)}${tapOK?'<div class="maphint">点身体部位，记录今天练了哪里</div>':''}</div>${pts.length?`<div class="parts"><span>${dk===t?'今天':md(dk)+' '}标记练了</span>${pts.map(m=>`<button ${dk===t&&tapOK?`data-act="muscle" data-m="${m}"`:''}>${MG[m]}</button>`).join('')}</div>`:''}`;
+  const mapH=`<div class="map">${bodyMap(lit,tapOK)}${tapOK?'<div class="maphint">连续点两下身体部位，标记今天练了哪里</div>':''}</div>${pts.length?`<div class="parts"><span>${dk===t?'今天':md(dk)+' '}标记练了</span>${pts.map(m=>`<button ${dk===t&&tapOK?`data-act="muscle" data-m="${m}"`:''}>${MG[m]}</button>`).join('')}</div>`:''}`;
   const vol=items.reduce((a,it)=>a+itemVol(it),0),mx=ms.length?Lm[ms[0]]:1;
   const live=LW?`<button class="cta" data-act="tab" data-v="train">继续训练　<span class="num" id="homeClock">${clock((Date.now()-LW.start)/1000)}</span></button>`:`<button class="cta edit-only" data-act="startBlank">开始训练</button>`;
   return `${demoBar()}<div class="hero"><div class="d">${nice(t)}</div><h2>${st?`连续 ${st} 天<em>保持中。</em>`:`今天<em>开练吧。</em>`}</h2></div>${bakCard()}
@@ -625,7 +627,7 @@ function vHome(){
   <div class="box"><div class="r"><span class="cap">总训练量</span><span class="big num">${W1(vol)} ${UN().toUpperCase()}</span></div>
   <div class="split"><div><div class="cap">最强</div><div class="big pinkt">${ms[0]?MG[ms[0]]:'—'}</div></div><div><div class="cap">最弱</div><div class="big orgt">${ms.length>1?MG[ms[ms.length-1]]:'—'}</div></div></div></div>
   <div class="sec">主要肌群</div><div class="bars">${ms.slice(0,6).map(m=>`<div class="row"><span>${MG[m]}</span><div class="bar"><b style="width:${Math.round(Lm[m]/mx*100)}%"></b></div><span class="num" style="text-align:right">${Math.round(Lm[m]/Object.values(Lm).reduce((a,b)=>a+b,0)*100)}%</span></div>`).join('')}</div>`
-  :pts.length?'':`${mapH}<div class="empty">还没有训练记录。点下面开始第一次，或者点上面的身体部位记一笔。</div>`}
+  :pts.length?'':`${mapH}<div class="empty">还没有训练记录。点下面开始第一次，或者连续点两下上面的身体部位记一笔。</div>`}
   ${live}`;
 }
 function demoBar(){return demo?`<div class="demo"><span>正在看示例数据，不会保存</span><button data-act="demoOff">退出示例</button></div>`:''}
@@ -1045,16 +1047,9 @@ const A={
     else{it.sets.forEach(s=>{if(!s.done)s.r=ns.toR});toast('已改成每组 '+ns.toR+' 次')}
     w.mode==='live'&&saveSession();render()},
   muscle:t=>{const m=t.dataset.m;if(!MG[m])return;if(viewer()){toast(MG[m]);return}
-    const d=today(),on=partsOf(d).includes(m);
-    const its=(S.workouts[d]?S.workouts[d].items:[]).concat(LW&&LW.date===d?LW.items.filter(it=>it.kind==='c'?it.done:it.sets.some(s=>s.done)):[]);
-    const hit=its.filter(it=>(it.muscles||musclesOf(it.name)).includes(m)).map(it=>it.name);
-    const ex=LIB.filter(x=>x[2].split(' ')[0]===m).slice(0,4).map(x=>x[0]);
-    sheet(`<h3>${MG[m]}</h3>${ex.length?`<p class="mtxt">常见练法：${ex.join('、')}</p>`:''}${hit.length?`<p class="mtxt">今天的训练里已经练到：${esc(hit.join('、'))}</p>`:''}
-    <div class="acts" style="justify-content:flex-start">${on?`<button class="btn g" data-act="partOff" data-m="${m}">取消今天的标记</button>`:`<button class="btn" data-act="partOn" data-m="${m}">确定，今天练了${MG[m]}</button>`}<button class="btn g" data-act="closeSheet">取消</button></div>`)},
-  partOn:t=>{const m=t.dataset.m,d=today();const day=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''});
-    day.parts=[...new Set((day.parts||[]).concat(m))];putDay(d);closeSheet();render();toast('已记录：今天练了'+MG[m])},
-  partOff:t=>{const m=t.dataset.m,d=today(),day=S.workouts[d];if(!day)return;const old=(day.parts||[]).slice();day.parts=old.filter(x=>x!==m);putDay(d);closeSheet();render();
-    toast('已取消'+MG[m],()=>{const w=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''});w.parts=old;putDay(d);render()})},
+    const d=today(),on=partsOf(d).includes(m),now=Date.now();
+    if(lastTap.m===m&&now-lastTap.t<450){lastTap={m:'',t:0};togglePart(m,!on);return}
+    lastTap={m,t:now};toast(MG[m]+(on?' · 再点一下取消标记':' · 再点一下标记为今天练了'))},
   addSet:t=>{const w=cur(),it=w.items[+t.dataset.i];const l=it.sets[it.sets.length-1]||{w:'',r:''};it.sets.push({w:l.w,r:l.r,done:false});w.mode==='live'&&saveSession();render()},
   delSet:t=>{const w=cur(),it=w.items[+t.dataset.i];it.sets.splice(+t.dataset.j,1);if(!it.sets.length)it.sets.push({w:'',r:'',done:true});render()},
   doneS:t=>{const it=LW.items[+t.dataset.i],s=it.sets[+t.dataset.j];if(!s.done&&!(num(s.r)>0)){toast('先填次数');return}s.done=!s.done;if(s.done)startRest();saveSession();render()},
@@ -1115,6 +1110,11 @@ const A={
     if(o.profile)S.profile=Object.assign(defProfile(),o.profile);else if(o.height)S.profile.height=+o.height;
     if(Array.isArray(o.routines))S.routines=o.routines;if(o.custom)S.custom=o.custom;putProfile();render();toast('已导入 '+n+' 天的训练')},
 };
+/* 肌肉图：连续点两下标记或取消 */
+let lastTap={m:'',t:0};
+function togglePart(m,add){const d=today(),day=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''}),old=(day.parts||[]).slice();
+  day.parts=add?[...new Set(old.concat(m))]:old.filter(x=>x!==m);putDay(d);render();
+  toast((add?'已标记：今天练了':'已取消标记：')+MG[m],()=>{const w=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''});w.parts=old;putDay(d);render()})}
 /* 备份文件 */
 const BAK='dragonbro.bakAt',BAK_SNOOZE='dragonbro.bakSnooze';
 const lsGet=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}};
