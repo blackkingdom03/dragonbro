@@ -379,6 +379,7 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(
 .parts{margin:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
 .parts button{border:0;background:rgba(152,120,250,.14);color:var(--vdeep);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
 .toast #toastAct{white-space:nowrap;flex:none}
+.wparts{margin:12px 16px 4px}
 .mtxt{margin:6px 0 0;font-size:14px;line-height:1.6;color:var(--mute)}
 /* 电脑上打开：按手机屏幕宽度居中显示，两边留出浅色背景 */
 @media (min-width:700px){
@@ -671,11 +672,13 @@ function vWorkout(w){
   const live=w.mode==='live';const best={};
   w.items.forEach(it=>{if(!best[it.name])best[it.name]=bestW(it.name,live?null:w.date)});
   const vol=w.items.reduce((a,it)=>a+(it.kind==='c'?0:it.sets.filter(s=>live?s.done:1).reduce((x,s)=>x+setVol(s),0)),0);
-  const title=w.title||autoTitle(w.items.length?w.items:[]);
+  const wp=live?partsOf(w.date):[];
+  const title=w.title||(w.items.length?autoTitle(w.items):wp.length?'练'+[...new Set(wp.map(partName))].join('、'):autoTitle([]));
   const rest=live&&w.restEnd>Date.now();
   let h=`${demoBar()}<div class="wtop"><button class="back" data-act="${live?'tab':'back'}" data-v="home" aria-label="返回">←</button><button class="t" data-act="rename">${esc(live?title:'编辑 · '+nice(w.date))}</button>${live?`<span class="clk num" id="wClock">${clock((Date.now()-w.start)/1000)}</span>`:''}<button class="back" data-act="wMenu" aria-label="更多">⋯</button></div>`;
   h+=`<div class="wbar"><div><div class="cap">训练量</div><div class="v num"><span id="wVol">${W1(vol)}</span><small>${UN().toUpperCase()}</small></div></div>`;
   h+=live?`<div><div class="cap">休息</div><div class="v num rest" id="wRest">${rest?clock((w.restEnd-Date.now())/1000):'--:--'}</div></div><div class="btns"><button class="sq" data-act="rest30">+30</button><button class="sq p" data-act="restSkip">跳过</button></div></div>`:`<div></div><div></div></div>`;
+  if(wp.length)h+=`<div class="parts wparts"><span>本次练了</span>${wp.map(r=>`<button data-act="muscle" data-r="${r}">${partName(r)}</button>`).join('')}</div>`;
   w.items.forEach((it,i)=>{
     const ms=it.muscles||musclesOf(it.name),last=lastOf(it.name,live?null:w.date);
     h+=`<div class="ex"><div class="h"><div class="n">${esc(it.name)}</div>${ms[0]?`<span class="tag">${MG[ms[0]]}</span>`:''}<button class="sq" data-act="exMenu" data-i="${i}" aria-label="动作选项">⋯</button></div>${last?`<div class="last">上次 ${md(last.date)}：${esc(summary(last.it))}</div>`:''}${live&&it.kind!=='c'?upHint(it,i):''}`;
@@ -1074,12 +1077,14 @@ const A={
   restSkip:()=>{if(!LW)return;LW.restEnd=0;beeped=true;saveSession();restNotify();render()},
   finish:()=>{
     const anyDone=LW.items.some(it=>it.kind==='c'?it.done:it.sets.some(s=>s.done));const items=cleanItems(LW,anyDone);
-    if(!items.length){toast('还没有可以保存的组，先填次数再打勾');return}
+    if(!items.length){const ps=partsOf(LW.date);if(!ps.length){toast('还没有可以保存的组，先填次数再打勾');return}
+      const d=LW.date,day=S.workouts[d],sec=Math.round((Date.now()-LW.start)/1000);day.dur=(day.dur||0)+sec;putDay(d);
+      clearSession();R={tab:'home',page:null};render();scrollTo(0,0);toast('训练已保存：'+partsText(d)+'，用时 '+Math.max(1,Math.round(sec/60))+' 分钟');return}
     const d=LW.date,day=S.workouts[d]||{date:d,items:[],note:''};
     items.forEach(it=>{const ex=day.items.find(x=>x.name===it.name&&x.kind===it.kind&&it.kind==='s');if(ex)ex.sets=ex.sets.concat(it.sets);else day.items.push(it)});
     day.title=day.title||LW.title;day.dur=(day.dur||0)+Math.round((Date.now()-LW.start)/1000);S.workouts[d]=day;putDay(d);
     const n=items.reduce((a,it)=>a+(it.sets?it.sets.length:1),0);clearSession();R={tab:'home',page:null};render();scrollTo(0,0);toast(`训练已保存：${items.length} 个动作，${n} 组`)},
-  discard:()=>{closeSheet();ask('放弃这次训练？','这次填的内容都不会保存。','放弃',()=>{clearSession();R={tab:'train',page:null};render()})},
+  discard:()=>{closeSheet();ask('放弃这次训练？',partsOf(LW.date).length?'这次填的动作和计时不会保存，图上标记的部位会留着。':'这次填的内容都不会保存。','放弃',()=>{clearSession();R={tab:'train',page:null};render()})},
   saveEdit:()=>{const items=cleanItems(EW,false),d=EW.date;const day=S.workouts[d]||{date:d,items:[],note:''};day.items=items;S.workouts[d]=day;putDay(d);EW=null;toast('已保存 '+nice(d));back()},
   delDay:()=>ask('删除这一天？',nice(EW.date)+' 的全部训练都会删掉。','删除',()=>{const d=EW.date,old=S.workouts[d];delete S.workouts[d];putDay(d);EW=null;back();toast('已删除',()=>{S.workouts[d]=old;putDay(d);render()})}),
   hist:()=>go({type:'hist'}),
@@ -1129,8 +1134,11 @@ const A={
 /* 肌肉图：连续点两下标记或取消 */
 let lastTap={r:'',t:0};
 function togglePart(m,add){const d=today(),day=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''}),old=(day.parts||[]).slice();
-  day.parts=add?[...new Set(old.concat(m))]:old.filter(x=>x!==m);putDay(d);render();
-  $('#toast').hidden=true}
+  day.parts=add?[...new Set(old.concat(m))]:old.filter(x=>x!==m);putDay(d);
+  // 标记了部位就算开练：没在训练的话自动开始计时；自动开的训练里什么都没有了，就把计时也停掉
+  if(add&&!LW){LW={mode:'live',date:d,start:Date.now(),title:'',items:[],restEnd:0,demo:demo,auto:true};saveSession();try{lnInit()}catch(e){}}
+  else if(!add&&LW&&LW.auto&&LW.date===d&&!LW.items.length&&!partsOf(d).length)clearSession();
+  render();$('#toast').hidden=true}
 /* 备份文件 */
 const BAK='dragonbro.bakAt',BAK_SNOOZE='dragonbro.bakSnooze';
 const lsGet=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}};
