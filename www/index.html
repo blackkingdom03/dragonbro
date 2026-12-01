@@ -469,7 +469,9 @@ const trained=k=>{const d=S.workouts[k];return !!(d&&((d.items&&d.items.length)|
 /* 在肌肉图上手动标记的部位（和动作算出来的分开存，标记不影响训练量） */
 const okPart=r=>!!(REG[r]||MG[r]);   // 区域编号；旧版存的是整块肌群名，也认
 const partName=r=>REG[r]?REG[r].name:MG[r]||r;
-const partsOf=k=>{const d=S.workouts[k];return d&&Array.isArray(d.parts)?[...new Set(d.parts.map(r=>/^f\.abs\.[lr]\d$/.test(r)?'f.abs.pack':r))].filter(okPart):[]};
+// 旧版存法换成现在的区域编号：单块腹肌 → 整片腹肌；整块肌群名（如 chest）→ 这块肌群的每个区域
+const normParts=a=>[...new Set((a||[]).flatMap(r=>/^f\.abs\.[lr]\d$/.test(r)?['f.abs.pack']:MG[r]?Object.keys(REG).filter(id=>REG[id].m===r):[r]))].filter(r=>REG[r]);
+const partsOf=k=>{const d=S.workouts[k];return d&&Array.isArray(d.parts)?normParts(d.parts):[]};
 const hasItems=k=>{const d=S.workouts[k];return !!(d&&d.items&&d.items.length)};
 const partsText=k=>[...new Set(partsOf(k).map(partName))].join('、');
 const dayTitle=k=>{const w=S.workouts[k];return hasItems(k)?(w.title||autoTitle(w.items)):'练了'+partsText(k)};
@@ -636,7 +638,7 @@ function vHome(){
   if(S.workouts[t])items=items.concat(S.workouts[t].items);
   if(LW&&LW.date===t)items=items.concat(LW.items.map(it=>it.kind==='c'?(it.done?it:null):Object.assign({},it,{sets:it.sets.filter(s=>s.done)})).filter(it=>it&&(it.kind==='c'||it.sets.length)));
   if(!items.length&&!tp.length){const ks=Object.keys(S.workouts).filter(trained).sort();if(ks.length){dk=ks[ks.length-1];items=S.workouts[dk].items;label='上次训练 · '+nice(dk)}}
-  const Lm=muscleLoad(items),ms=Object.keys(Lm).sort((a,b)=>Lm[b]-Lm[a]),pts=partsOf(dk),lit=[...new Set(ms.concat(pts.filter(x=>MG[x])))],tapOK=!viewer();
+  const Lm=muscleLoad(items),ms=Object.keys(Lm).sort((a,b)=>Lm[b]-Lm[a]),pts=partsOf(dk),lit=ms,tapOK=!viewer();
   const mapH=`<div class="map">${bodyMap(lit,tapOK,pts)}${tapOK?'<div class="maphint">连续点两下身体部位，标记今天练了哪里</div>':''}</div>${pts.length?`<div class="parts"><span>${dk===t?'今天':md(dk)+' '}标记练了</span>${pts.map(r=>`<button ${dk===t&&tapOK?`data-act="muscle" data-r="${r}"`:''}>${partName(r)}</button>`).join('')}</div>`:''}`;
   const vol=items.reduce((a,it)=>a+itemVol(it),0),mx=ms.length?Lm[ms[0]]:1;
   const live=LW?`<button class="cta" data-act="tab" data-v="train">继续训练　<span class="num" id="homeClock">${clock((Date.now()-LW.start)/1000)}</span></button>`:`<button class="cta edit-only" data-act="startBlank">开始训练</button>`;
@@ -1137,7 +1139,7 @@ const A={
 };
 /* 肌肉图：连续点两下标记或取消 */
 let lastTap={r:'',t:0};
-function togglePart(m,add){const d=today(),day=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''}),old=(day.parts||[]).slice();
+function togglePart(m,add){const d=today(),day=S.workouts[d]||(S.workouts[d]={date:d,items:[],note:'',title:''}),old=normParts(day.parts);
   day.parts=add?[...new Set(old.concat(m))]:old.filter(x=>x!==m);putDay(d);
   // 标记了部位就算开练：没在训练的话自动开始计时；自动开的训练里什么都没有了，就把计时也停掉
   if(add&&!LW){LW={mode:'live',date:d,start:Date.now(),title:'',items:[],restEnd:0,demo:demo,auto:true};saveSession();try{lnInit()}catch(e){}}
