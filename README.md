@@ -86,6 +86,7 @@
 | `www/` | 软件本体（网页版和 App 共用这一份） |
 | `assets/` | App 图标、启动图和通知小图标的原图 |
 | `scripts/patch-android.cjs` | 打包安卓时补上通知权限、固定签名和版本号 |
+| `scripts/guide.py` | 38 个动作的演示动画和要点文字。改这里，再运行 `python3 scripts/guide.py`，会自动写进 `www/index.html` |
 | `signing/` | 安卓安装包的固定签名（只用于这个自用 App） |
 | `.github/workflows/build.yml` | GitHub 自动打包的步骤 |
 | `package.json`、`capacitor.config.json` | 打包配置（App 名称 dragonbro，包名 com.dragonbro.app） |
