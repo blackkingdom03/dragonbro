@@ -398,6 +398,8 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(
 .gfig .gq{fill:#c9c9d1;stroke:#c9c9d1;stroke-width:3}
 .gfig .fl{stroke:#d9d9df;stroke-width:2}
 .gfig .pl{fill:#ff8a3d;stroke:#fff;stroke-width:2}
+.geq{color:var(--mute);font-size:13px;margin:-6px 0 8px}
+.gnone{background:#f5f5f7;border-radius:16px;padding:28px 16px;text-align:center;color:var(--mute);font-size:14px;margin:4px 0 12px}
 .gms{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .gms span{font-size:12px;padding:3px 10px;border-radius:999px;background:#ececf0;color:#585860}
 .gms .m1{background:rgba(36,199,137,.15);color:#139b69;font-weight:700}
@@ -509,16 +511,16 @@ function guideSvg(n){
     ${bar}${seg(['S','E'],'lb'+hi('upperarm'))}${seg(['E','W'],'lb')}
     <circle class="hd" r="8" cx="${g.s.H[0]}" cy="${g.s.H[1]}">${gAnim(g,'cx',g.s.H[0],g.e.H[0])}${gAnim(g,'cy',g.s.H[1],g.e.H[1])}</circle></svg>`;
 }
-function guideSheet(n){
-  const g=GUIDE[n];if(!g)return;
-  const ms=musclesOf(n);
+function guideSheet(n,fromLib){
+  const g=GUIDE[n],ms=musclesOf(n),eq=equipOf(n);
   const q=encodeURIComponent(n+' 标准动作 教学');
-  sheet(`<div class="gd"><h3>${esc(n)}</h3>
-    <div class="gwrap">${guideSvg(n)}</div>
+  const done=fromLib?`<button class="btn" data-act="quickEx" data-n="${esc(n)}">开练</button>`:`<button class="btn" data-act="closeSheet">知道了</button>`;
+  sheet(`<div class="gd"><h3>${esc(n)}</h3>${eq.length?`<div class="geq">${esc(eq.join(' / '))}</div>`:''}
+    ${g?`<div class="gwrap">${guideSvg(n)}</div>`:`<div class="gnone">这个动作的演示还在补充，可以先看真人示范。</div>`}
     ${ms.length?`<div class="gms"><span class="m1">主练 ${esc(MG[ms[0]])}</span>${ms.slice(1).map(m=>`<span>${esc(MG[m])}</span>`).join('')}</div>`:''}
-    <ol class="gcue">${g.cue.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>
-    <div class="gerr"><b>最常见的错误</b>${esc(g.err)}</div>
-    <div class="acts"><a class="btn g" href="https://search.bilibili.com/all?keyword=${q}" target="_blank" rel="noopener">看真人示范（B站）</a><button class="btn" data-act="closeSheet">知道了</button></div></div>`);
+    ${g?`<ol class="gcue">${g.cue.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>
+    <div class="gerr"><b>最常见的错误</b>${esc(g.err)}</div>`:''}
+    <div class="acts"><a class="btn g" href="https://search.bilibili.com/all?keyword=${q}" target="_blank" rel="noopener">看真人示范（B站）</a>${done}</div></div>`);
 }
 /* 器材：一个动作可以用几种器材做 */
 const EQN=['杠铃','哑铃','器械','绳索','自重','有氧'];
@@ -762,8 +764,8 @@ function exFind(){
   exEqV='';exOpen=false;const idx=exerciseIndex();
   const all=[...new Set([...Object.keys(idx).sort((a,b)=>idx[b].last.localeCompare(idx[a].last)),...Object.keys(S.custom),...LIB.map(x=>x[0])])];
   const row=(n,i)=>{const eq=equipOf(n),ms=musclesOf(n).map(m=>MG[m]);
-    return `<button class="li exr" data-act="quickEx" data-n="${esc(n)}" data-s="${esc([n,...eq,...ms].join(' '))}" data-eq="${esc(eq.join(' '))}"${i>=EXN?' hidden':''}><div class="n"><b>${esc(n)}</b><span>${esc([eq.join('/'),ms.join('·')].filter(Boolean).join(' · ')||'自定义动作')}${idx[n]?' · 上次 '+ago(idx[n].last):''}</span></div>${hasGuide(n)?`<span class="ghow" role="button" tabindex="0" data-act="guide" data-n="${esc(n)}">要领</span>`:''}<span class="go">开练</span></button>`};
-  return `<div class="sec">选个动作直接开练</div>
+    return `<button class="li exr" data-act="exInfo" data-n="${esc(n)}" data-s="${esc([n,...eq,...ms].join(' '))}" data-eq="${esc(eq.join(' '))}"${i>=EXN?' hidden':''}><div class="n"><b>${esc(n)}</b><span>${esc([eq.join('/'),ms.join('·')].filter(Boolean).join(' · ')||'自定义动作')}${idx[n]?' · 上次 '+ago(idx[n].last):''}</span></div><span class="go" role="button" tabindex="0" data-act="quickEx" data-n="${esc(n)}">开练</span></button>`};
+  return `<div class="sec">动作库<span style="font-weight:400;color:var(--mute);font-size:13px;margin-left:8px">点动作看要领，点“开练”开始</span></div>
   <div class="exfind"><input id="exQ" placeholder="搜动作、器材或部位，比如 卧推、哑铃、胸" autocomplete="off" aria-label="搜索动作">
   <div class="mchips" id="exEq"><button class="on" data-act="exEq" data-v="">全部</button>${EQN.map(e=>`<button data-act="exEq" data-v="${e}">${e}</button>`).join('')}</div></div>
   <div class="list" id="exL">${all.map(row).join('')}<div class="empty" id="exNone" hidden>没找到这个动作。可以先点"开始空白训练"，再在"添加动作"里新建。</div></div>
@@ -1170,8 +1172,9 @@ const A={
   tab:t=>{if(t.dataset.v==='train'&&viewer())return;R={tab:t.dataset.v,page:null};stack.length=0;EW=null;render();scrollTo(0,0)},
   back,closeSheet,
   startBlank:()=>startSession([],''),
-  quickEx:t=>startSession([newItem(t.dataset.n)],''),
-  guide:t=>guideSheet(t.dataset.n),
+  quickEx:t=>{closeSheet();startSession([newItem(t.dataset.n)],'')},
+  guide:t=>guideSheet(t.dataset.n,false),
+  exInfo:t=>guideSheet(t.dataset.n,true),
   exEq:t=>{exEqV=t.dataset.v;document.querySelectorAll('#exEq button').forEach(b=>b.classList.toggle('on',b.dataset.v===exEqV));exFilter()},
   exMore:()=>{exOpen=true;exFilter()},
   repeat:t=>{const d=S.workouts[t.dataset.d];startSession(d.items.map(i=>newItem(i.name)),d.title||'')},
@@ -1209,11 +1212,11 @@ const A={
     const anyDone=LW.items.some(it=>it.kind==='c'?it.done:it.sets.some(s=>s.done));const items=cleanItems(LW,anyDone);
     if(!items.length){const ps=partsOf(LW.date);if(!ps.length){toast('还没有可以保存的组，先填次数再打勾');return}
       const d=LW.date,day=S.workouts[d],sec=Math.round((Date.now()-LW.start)/1000);day.dur=(day.dur||0)+sec;putDay(d);
-      clearSession();R={tab:'home',page:null};render();scrollTo(0,0);return}
+      clearSession();R={tab:'train',page:null};render();scrollTo(0,0);return}
     const d=LW.date,day=S.workouts[d]||{date:d,items:[],note:''};
     items.forEach(it=>{const ex=day.items.find(x=>x.name===it.name&&x.kind===it.kind&&it.kind==='s');if(ex)ex.sets=ex.sets.concat(it.sets);else day.items.push(it)});
     day.title=day.title||LW.title;day.dur=(day.dur||0)+Math.round((Date.now()-LW.start)/1000);S.workouts[d]=day;putDay(d);
-    const n=items.reduce((a,it)=>a+(it.sets?it.sets.length:1),0);clearSession();R={tab:'home',page:null};render();scrollTo(0,0)},
+    const n=items.reduce((a,it)=>a+(it.sets?it.sets.length:1),0);clearSession();R={tab:'train',page:null};render();scrollTo(0,0)},
   discard:()=>{closeSheet();ask('放弃这次训练？','这次填的动作和计时都不会保存。','放弃',()=>{const w=LW,gone=w.items;w.items=[];unmarkEx(gone,w);clearSession();R={tab:'train',page:null};render()})},
   saveEdit:()=>{const items=cleanItems(EW,false),d=EW.date;const day=S.workouts[d]||{date:d,items:[],note:''};day.items=items;S.workouts[d]=day;putDay(d);EW=null;back()},
   delDay:()=>ask('删除这一天？',nice(EW.date)+' 的全部训练都会删掉。','删除',()=>{const d=EW.date,old=S.workouts[d];delete S.workouts[d];putDay(d);EW=null;back();toast('已删除',()=>{S.workouts[d]=old;putDay(d);render()})}),
