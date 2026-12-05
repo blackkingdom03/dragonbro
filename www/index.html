@@ -387,6 +387,27 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(
 .exfind .mchips{margin-top:10px}
 .exr .go{flex:none;background:rgba(37,198,138,.12);color:#139b69;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}
 .exmore{display:block;margin:8px auto 0;border:0;background:none;color:var(--mute);font-size:14px;padding:8px 16px}
+/* ---------- 动作要领 ---------- */
+.gwrap{background:#f5f5f7;border-radius:16px;margin:4px 0 12px;padding:6px}
+.gfig{display:block;width:100%;max-height:220px}
+.gfig path,.gfig circle{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.gfig .lb{stroke:#584f60;stroke-width:6}
+.gfig .tb{stroke:#584f60;stroke-width:9}
+.gfig .on{stroke:#24c789}
+.gfig .hd{fill:#fff;stroke:#584f60;stroke-width:4}
+.gfig .gq{fill:#c9c9d1;stroke:#c9c9d1;stroke-width:3}
+.gfig .fl{stroke:#d9d9df;stroke-width:2}
+.gfig .pl{fill:#ff8a3d;stroke:#fff;stroke-width:2}
+.gms{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.gms span{font-size:12px;padding:3px 10px;border-radius:999px;background:#ececf0;color:#585860}
+.gms .m1{background:rgba(36,199,137,.15);color:#139b69;font-weight:700}
+.gcue{margin:0 0 12px;padding-left:1.3em;font-size:15px;line-height:1.6}
+.gcue li{margin-bottom:6px}
+.gerr{background:rgba(255,138,61,.1);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6}
+.gerr b{display:block;color:#d0631c;font-size:13px;margin-bottom:2px}
+.gd .acts a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.ghow{flex:none;font-size:12px;font-weight:700;color:#584f60;background:#ececf0;border-radius:999px;padding:4px 10px;margin-right:6px}
+.ex .h .ghow{align-self:center}
 .mtxt{margin:6px 0 0;font-size:14px;line-height:1.6;color:var(--mute)}
 /* 电脑上打开：按手机屏幕宽度居中显示，两边留出浅色背景 */
 @media (min-width:700px){
@@ -441,6 +462,64 @@ const LIB=[['卧推','s','chest triceps shoulders'],['上斜卧推','s','chest s
 ['深蹲','s','quads glutes'],['腰带深蹲','s','quads glutes'],['腿举','s','quads glutes'],['箭步蹲','s','quads glutes'],['腿屈伸','s','quads'],['腿弯举','s','hamstrings'],['罗马尼亚硬拉','s','hamstrings glutes'],['臀推','s','glutes hamstrings'],['髋外展','s','glutes'],['提踵','s','calves'],
 ['卷腹','s','abs'],['悬垂举腿','s','abs'],['平板支撑','c','abs'],['跑步','c',''],['骑行','c',''],['跳绳','c','calves'],['游泳','c','']];
 const LM={};LIB.forEach(([n,k,m])=>LM[n]={kind:k,m:m?m.split(' '):[]});
+/* ================= 动作要领：线条动画 + 要点 ================= */
+/* 每个动作画两个姿势：s 是起始姿势，e 是动作另一端。动画在两者之间来回。
+   关节坐标在 200×150 的画布里；hi 是主练部位要标绿的身体段。
+   slowE：从 s 到 e 这段是否放慢（卧推、深蹲下放慢；引体向上是回到 s 时放慢）。 */
+const GUIDE={
+  卧推:{slowE:true,hi:['torso'],vb:'22 30 170 108',
+    s:{H:[48,86],S:[60,90],E:[64,70],W:[66,52],P:[118,92],K:[145,94],A:[140,128],T:[152,130],bar:[66,49]},
+    e:{H:[48,86],S:[60,90],E:[74,100],W:[75,83],P:[118,92],K:[145,94],A:[140,128],T:[152,130],bar:[75,80]},
+    gear:'bench',
+    cue:['肩胛骨往后夹、往下沉，上背贴紧凳面，臀部全程不离凳','杠铃放到乳头线附近，下放时小臂始终垂直地面','双脚踩实地面；推起时杠铃往肩膀上方回走，路线是一条斜线'],
+    err:'手肘张到和身体成 90°（俯视像个“T”字），肩膀前侧最容易伤。大臂和身体保持约 45°–70°'},
+  深蹲:{slowE:true,hi:['thigh'],vb:'40 0 120 140',
+    s:{H:[104,19],S:[100,32],E:[86,44],W:[97,34],P:[97,68],K:[99,98],A:[92,128],T:[108,130],bar:[97,34]},
+    e:{H:[112,64],S:[103,75],E:[90,88],W:[99,74],P:[78,101],K:[108,100],A:[92,128],T:[108,130],bar:[99,74]},
+    gear:'floor',
+    cue:['杠放在上背的肌肉上，不压脖子；深吸一口气、收紧腹部再往下蹲','髋和膝一起弯，膝盖朝脚尖方向，超过脚尖没关系','蹲到大腿至少和地面平行；整只脚踩实，杠铃始终在脚掌中间的正上方'],
+    err:'起身时屁股先抬、胸口还没起来，深蹲变成“弯腰抬”，压力全压到下背。起身时胸和臀一起上升'},
+  引体向上:{slowE:false,hi:['torso'],vb:'45 -6 110 152',
+    s:{H:[106,42],S:[100,52],E:[100,34],W:[100,14],P:[100,92],K:[103,118],A:[97,140],T:[103,142],bar:null},
+    e:{H:[105,6],S:[99,22],E:[86,32],W:[100,14],P:[97,62],K:[100,88],A:[94,110],T:[100,112],bar:null},
+    gear:'pullbar',
+    cue:['正手握，握距比肩略宽，从手臂完全伸直的悬垂开始','先沉肩（肩膀远离耳朵），再用手肘往下、往后拉，像把手肘塞进裤兜','拉到下巴过杠，再用 1–2 秒控制着放到手臂伸直'],
+    err:'甩腿借力、只做半程（手臂不伸直就拉下一个）。宁可少做几个，也要每个都从伸直开始'}
+};
+const hasGuide=n=>!!GUIDE[n];
+/* 关节在两个姿势之间的动画：先停、再慢放、停一下、快速回、再停 */
+function gAnim(g,attr,fa,fb){
+  const v=g.slowE?[fa,fa,fb,fb,fa,fa]:[fa,fa,fb,fb,fa,fa];
+  const kt=g.slowE?'0;.12;.52;.58;.82;1':'0;.12;.36;.44;.86;1';
+  return `<animate attributeName="${attr}" dur="3.2s" repeatCount="indefinite" calcMode="spline" keyTimes="${kt}" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1" values="${v.join(';')}"/>`;
+}
+function guideSvg(n){
+  const g=GUIDE[n];if(!g)return'';
+  const pd=(P,ks)=>'M'+ks.map(k=>P[k].join(' ')).join(' L');
+  const seg=(ks,cls)=>`<path class="${cls}" d="${pd(g.s,ks)}">${gAnim(g,'d',pd(g.s,ks),pd(g.e,ks))}</path>`;
+  const hi=k=>g.hi.includes(k)?' on':'';
+  const gear={
+    bench:'<rect class="gq" x="36" y="96" width="96" height="7" rx="3"/><path class="gq" d="M46 103V130M122 103V130"/><path class="fl" d="M20 131H185"/>',
+    floor:'<path class="fl" d="M40 131H170"/>',
+    pullbar:'<path class="gq" d="M55 14H150M60 14V4M145 14V4"/>'}[g.gear]||'';
+  const bar=g.s.bar?`<circle class="pl" r="8" cx="${g.s.bar[0]}" cy="${g.s.bar[1]}">${gAnim(g,'cx',g.s.bar[0],g.e.bar[0])}${gAnim(g,'cy',g.s.bar[1],g.e.bar[1])}</circle>`:'';
+  return `<svg class="gfig" viewBox="${g.vb||'0 0 200 150'}" role="img" aria-label="${esc(n)}动作示意">${gear}
+    ${seg(['P','K'],'lb'+hi('thigh'))}${seg(['K','A','T'],'lb')}
+    ${seg(['S','P'],'tb'+hi('torso'))}
+    ${bar}${seg(['S','E'],'lb'+hi('upperarm'))}${seg(['E','W'],'lb')}
+    <circle class="hd" r="8" cx="${g.s.H[0]}" cy="${g.s.H[1]}">${gAnim(g,'cx',g.s.H[0],g.e.H[0])}${gAnim(g,'cy',g.s.H[1],g.e.H[1])}</circle></svg>`;
+}
+function guideSheet(n){
+  const g=GUIDE[n];if(!g)return;
+  const ms=musclesOf(n);
+  const q=encodeURIComponent(n+' 标准动作 教学');
+  sheet(`<div class="gd"><h3>${esc(n)}</h3>
+    <div class="gwrap">${guideSvg(n)}</div>
+    ${ms.length?`<div class="gms"><span class="m1">主练 ${esc(MG[ms[0]])}</span>${ms.slice(1).map(m=>`<span>${esc(MG[m])}</span>`).join('')}</div>`:''}
+    <ol class="gcue">${g.cue.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>
+    <div class="gerr"><b>最常见的错误</b>${esc(g.err)}</div>
+    <div class="acts"><a class="btn g" href="https://search.bilibili.com/all?keyword=${q}" target="_blank" rel="noopener">看真人示范（B站）</a><button class="btn" data-act="closeSheet">知道了</button></div></div>`);
+}
 /* 器材：一个动作可以用几种器材做 */
 const EQN=['杠铃','哑铃','器械','绳索','自重','有氧'];
 const EQX={卧推:['杠铃'],上斜卧推:['杠铃','哑铃'],哑铃卧推:['哑铃'],哑铃飞鸟:['哑铃'],俯卧撑:['自重'],双杠臂屈伸:['自重'],引体向上:['自重'],高位下拉:['器械','绳索'],
@@ -683,7 +762,7 @@ function exFind(){
   exEqV='';exOpen=false;const idx=exerciseIndex();
   const all=[...new Set([...Object.keys(idx).sort((a,b)=>idx[b].last.localeCompare(idx[a].last)),...Object.keys(S.custom),...LIB.map(x=>x[0])])];
   const row=(n,i)=>{const eq=equipOf(n),ms=musclesOf(n).map(m=>MG[m]);
-    return `<button class="li exr" data-act="quickEx" data-n="${esc(n)}" data-s="${esc([n,...eq,...ms].join(' '))}" data-eq="${esc(eq.join(' '))}"${i>=EXN?' hidden':''}><div class="n"><b>${esc(n)}</b><span>${esc([eq.join('/'),ms.join('·')].filter(Boolean).join(' · ')||'自定义动作')}${idx[n]?' · 上次 '+ago(idx[n].last):''}</span></div><span class="go">开练</span></button>`};
+    return `<button class="li exr" data-act="quickEx" data-n="${esc(n)}" data-s="${esc([n,...eq,...ms].join(' '))}" data-eq="${esc(eq.join(' '))}"${i>=EXN?' hidden':''}><div class="n"><b>${esc(n)}</b><span>${esc([eq.join('/'),ms.join('·')].filter(Boolean).join(' · ')||'自定义动作')}${idx[n]?' · 上次 '+ago(idx[n].last):''}</span></div>${hasGuide(n)?`<span class="ghow" role="button" tabindex="0" data-act="guide" data-n="${esc(n)}">要领</span>`:''}<span class="go">开练</span></button>`};
   return `<div class="sec">选个动作直接开练</div>
   <div class="exfind"><input id="exQ" placeholder="搜动作、器材或部位，比如 卧推、哑铃、胸" autocomplete="off" aria-label="搜索动作">
   <div class="mchips" id="exEq"><button class="on" data-act="exEq" data-v="">全部</button>${EQN.map(e=>`<button data-act="exEq" data-v="${e}">${e}</button>`).join('')}</div></div>
@@ -728,7 +807,7 @@ function vWorkout(w){
   if(wp.length)h+=`<div class="parts wparts"><span>本次练了</span>${wp.map(r=>`<button data-act="muscle" data-r="${r}">${partName(r)}</button>`).join('')}</div>`;
   w.items.forEach((it,i)=>{
     const ms=it.muscles||musclesOf(it.name),last=lastOf(it.name,live?null:w.date);
-    h+=`<div class="ex"><div class="h"><div class="n">${esc(it.name)}</div>${ms[0]?`<span class="tag">${MG[ms[0]]}</span>`:''}<button class="sq" data-act="exMenu" data-i="${i}" aria-label="动作选项">⋯</button></div>${last?`<div class="last">上次 ${md(last.date)}：${esc(summary(last.it))}</div>`:''}${live&&it.kind!=='c'?upHint(it,i):''}`;
+    h+=`<div class="ex"><div class="h"><div class="n">${esc(it.name)}</div>${hasGuide(it.name)?`<button class="ghow" data-act="guide" data-n="${esc(it.name)}">要领</button>`:''}${ms[0]?`<span class="tag">${MG[ms[0]]}</span>`:''}<button class="sq" data-act="exMenu" data-i="${i}" aria-label="动作选项">⋯</button></div>${last?`<div class="last">上次 ${md(last.date)}：${esc(summary(last.it))}</div>`:''}${live&&it.kind!=='c'?upHint(it,i):''}`;
     if(it.kind==='c'){h+=`<div class="cardio"><div><label>时长（分钟）</label><input inputmode="decimal" data-i="${i}" data-f="min" value="${esc(it.min)}"></div><div><label>距离（公里）</label><input inputmode="decimal" data-i="${i}" data-f="km" value="${esc(it.km)}"></div>${live?`<button class="ck${it.done?' on':''}" data-act="doneC" data-i="${i}" aria-label="完成">${CKS}</button>`:'<span></span>'}</div></div>`;return}
     h+=`<div class="st hd"><span>组</span><span>重量</span><span>次数</span><span></span><span>${live?'完成':'删'}</span></div>`;
     it.sets.forEach((s,j)=>{const isPr=(live?s.done:1)&&((+s.w>0&&+s.w>best[it.name].w)||(!+s.w&&+s.r>best[it.name].r&&best[it.name].w===0));
@@ -1092,6 +1171,7 @@ const A={
   back,closeSheet,
   startBlank:()=>startSession([],''),
   quickEx:t=>startSession([newItem(t.dataset.n)],''),
+  guide:t=>guideSheet(t.dataset.n),
   exEq:t=>{exEqV=t.dataset.v;document.querySelectorAll('#exEq button').forEach(b=>b.classList.toggle('on',b.dataset.v===exEqV));exFilter()},
   exMore:()=>{exOpen=true;exFilter()},
   repeat:t=>{const d=S.workouts[t.dataset.d];startSession(d.items.map(i=>newItem(i.name)),d.title||'')},
